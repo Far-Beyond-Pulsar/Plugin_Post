@@ -1,7 +1,7 @@
 //! A post-process volume's overrides of the camera lens: only the lens's
 //! artistic, blendable parameters (`helio_lens_api::overrides`). The physical
 //! prescription (optics, elements, flare) stays on the camera's lens and never
-//! blends, as in Unreal, whose post-process volumes blend depth of field,
+//! blends, as in other engines, whose post-process volumes blend depth of field,
 //! vignette and chromatic aberration while the physical camera settings stay
 //! on the camera component.
 //!

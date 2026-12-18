@@ -9,7 +9,7 @@ use post_plugin as _;
 
 use std::sync::Arc;
 
-use engine_backend::scene::{SceneWorldExt, SpawnObject, Transform, Visibility, attachments};
+use engine_backend::scene::{SceneWorldExt, SpawnObject, Transform, TransformValue, Visibility, attachments};
 use helio_core::ENTITY_GENERATIONS_KEY;
 use helio_scene_join::{
     BufferHandle, BufferKey, SceneBufferProjection, SceneDerivation, SceneDerivationContext,
@@ -135,10 +135,10 @@ fn place(scene: &mut SceneDb, name: &str, transform: Transform) -> Entity {
 }
 
 fn at(position: [f64; 3]) -> Transform {
-    Transform {
+    Transform::new(TransformValue {
         position,
-        ..Transform::default()
-    }
+        ..TransformValue::default()
+    })
 }
 
 type VolumeRow = helio_pass_post_volumes::PostProcessVolumeRow;

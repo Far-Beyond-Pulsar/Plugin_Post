@@ -23,7 +23,7 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         origin: p.origin(),
         class_name: "PostProcessVolumeComponent",
         label: "Post Process Volume",
-        order: 30,
+        order: 35,
         create_entry: Some("environment_post_process_volume"),
     });
 }

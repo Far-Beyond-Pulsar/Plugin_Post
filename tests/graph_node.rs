@@ -74,9 +74,11 @@ fn registry() -> helio_graph_asset::NodeRegistry {
     helio_presets::graphs::registry_with(&render_features::plugin_features())
 }
 
-/// The deferred preset's graph over the registry.
+/// The deferred preset's graph over the registry, its sections expanded: every
+/// node in execution order.
 fn default_asset(registry: &helio_graph_asset::NodeRegistry) -> GraphAsset {
-    helio_presets::graphs::deferred_graph_asset(registry)
+    let sectioned = helio_presets::graphs::deferred_graph_asset(registry);
+    helio_graph_asset::sections::expand(&sectioned).asset
 }
 
 /// Compiles `asset` and counts, per node of [`NODES`], the passes of its type

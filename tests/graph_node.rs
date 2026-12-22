@@ -12,18 +12,25 @@ use std::sync::{Arc, Mutex};
 
 use engine_backend::subsystems::render::helio_renderer::{pipelines, render_features};
 use helio::{DebugDrawState, PassBuildContext, RendererConfig};
-use helio_graph_asset::{GraphAsset, NodeInstance, PinKind, validate};
+use helio_graph_asset::{validate, GraphAsset, NodeInstance, PinKind};
 use pulsar_scenedb::gpu::{EngineGpuContext, GpuMirrorHandle, SceneGpuConfig, SceneGpuStore};
 
 const PLUGIN: &str = "pulsar.post";
 
 /// What each node is: kind, the feature that registers it, and the pass type
 /// it builds (the end of the type's name), in default graph order.
-const NODES: &[(&str, &str, &str)] = &[(
-    "helio.pass.post_process_volume_blend",
-    "helio.post_volumes",
-    "PostProcessVolumeBlendPass",
-)];
+const NODES: &[(&str, &str, &str)] = &[
+    (
+        "helio.pass.post_process_volume_blend",
+        "helio.post_volumes",
+        "PostProcessVolumeBlendPass",
+    ),
+    (
+        "helio.pass.camera_capture",
+        "helio.post_volumes",
+        "CameraCapturePass",
+    ),
+];
 
 /// The plugin gate is process-wide state and a wgpu device is one at a time
 /// (Pulsar-Native#1647): every test takes this first.
@@ -165,7 +172,7 @@ fn the_graph_builds_the_passes_and_enabled_off_bypasses_them() {
     for ((kind, _, pass), count) in NODES.iter().zip(&built) {
         eprintln!("{kind} builds {count} {pass}");
     }
-    assert_eq!(built, vec![1], "the node builds the volume blend pass");
+    assert_eq!(built, vec![1, 1], "each node builds its pass");
 
     // The Enabled parameter bypasses every one of the plugin's nodes.
     for node in asset

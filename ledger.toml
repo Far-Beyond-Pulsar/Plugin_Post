@@ -29,6 +29,17 @@ target_contract = "Phase 4; 09-component-structure-and-graph-boundary.md"
 test = "plugins/vendor/fog/tests/scene_rows.rs; plugins/installed/tests/render_acceptance.rs (environment_components_reach_the_frame)"
 status = "verified"
 
+[[class]]
+name = "CameraCaptureComponent"
+category = "Rendering"
+world_registered = true
+own_gpu_columns = false
+owner = "post_component::capture"
+disposition = "render (Pulsar-Native#2465). No rows of its own: the plugin's render-host part reads the world once a frame and publishes the captures as a scene payload for CameraCapturePass"
+target_contract = "03-gpu-reflection-and-rendering.md"
+test = "plugins/vendor/post/component/src/capture.rs (a_picture_is_owed_as_the_update_mode_says); plugins/vendor/post/tests/graph_node.rs"
+status = "unverified"
+
 # ── GPU-bearing schemas ─────────────────────────────────────────
 
 [[schema]]

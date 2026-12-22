@@ -2,8 +2,12 @@
 //! around it (SceneDB rows), blended on the GPU into the frame's post
 //! settings (`helio_pass_postprocess::POST_SETTINGS`), which the tone map
 //! reads. Without this feature the tone map uses its defaults.
+//!
+//! The crate also holds the camera captures ([`capture`]): a second camera's
+//! picture in a texture.
 
 mod components;
+pub mod capture;
 pub mod feature;
 #[cfg(feature = "host-rows")]
 pub mod host_rows;
@@ -14,6 +18,10 @@ mod volume_blend;
 
 pub use components::{
     CameraPostProcessRow, PostProcessVolumeRow, CAMERA_POSTPROCESS, POST_PROCESS_VOLUMES,
+};
+pub use capture::{
+    capture_camera, CameraCapturePass, CaptureFrame, CaptureRequest, CAMERA_CAPTURE_FRAME,
+    CAPTURE_NODE, CAPTURE_OUTPUT_FORMAT, CAPTURE_PASS_NAME,
 };
 pub use feature::PostVolumesFeature;
 pub use volume::{

@@ -5,7 +5,7 @@
 use helio_feature_api::{pass_node, Feature, FeatureRegistrar};
 use helio_frame_api::{FrameNode, Slot};
 
-use crate::PostProcessVolumeBlendPass;
+use crate::{CameraCapturePass, PostProcessVolumeBlendPass};
 
 /// Post-process volumes ([`crate`]).
 pub struct PostVolumesFeature;
@@ -33,6 +33,24 @@ impl Feature for PostVolumesFeature {
                 },
             )
             .in_slot(Slot::Media, -10),
+        );
+        // Camera captures ([`crate::capture`]): after the frame, so the views it
+        // renders find the frame's shadows and data, and in a slot no view graph
+        // includes.
+        registrar.node(
+            pass_node(
+                "camera_capture",
+                "Views: Camera Captures",
+                "Passes: Views",
+                "Renders the level's capture cameras into the textures widgets and materials show.",
+                |build| {
+                    let pass = CameraCapturePass::new(build.env.device);
+                    build.graph.add_pass(Box::new(pass));
+                    Ok(())
+                },
+            )
+            .once_per_frame()
+            .in_slot(Slot::Display, 0),
         );
     }
 }

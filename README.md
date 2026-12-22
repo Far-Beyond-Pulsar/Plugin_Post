@@ -1,6 +1,6 @@
 # Plugin_Post
 
-Post-process volumes and camera baselines: their components, rows and the renderer feature that blends them into the frame's post settings.
+Post-process volumes and camera baselines: their components, rows and the renderer feature that blends them into the frame's post settings. It also holds the camera captures: a camera that draws into a `live:<name>` texture for widgets and materials (see Pulsar-Native `.agents/RENDER_RUNTIMES.md`, "Camera captures").
 
 `pulsar.post` ("Post-Process Volumes") is a plugin of
 [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the engine and editor that renders with

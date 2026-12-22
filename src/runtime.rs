@@ -4,7 +4,11 @@
 use engine_backend::scene::SceneRowsRegistration;
 use engine_backend::scene::{ClassSpec, ComponentsBuilder};
 use engine_backend::subsystems::render::RenderFeatureRegistration;
-use post_component::{CameraPostProcessComponent, PostProcessVolumeComponent};
+use engine_backend::subsystems::render::helio_renderer::RenderHostPartRegistration;
+use post_component::{
+    CameraCaptureComponent, CameraPostProcessComponent, PostProcessVolumeComponent,
+    capture_host::CameraCaptureHostPart,
+};
 
 /// Everything the post-process plugin registers for a game.
 pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
@@ -12,7 +16,8 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
 
     p.components()
         .class::<PostProcessVolumeComponent>(ClassSpec::default())
-        .class::<CameraPostProcessComponent>(ClassSpec::default());
+        .class::<CameraPostProcessComponent>(ClassSpec::default())
+        .class::<CameraCaptureComponent>(ClassSpec::default());
 
     // ── Rendering ───────────────────────────────────────────────────────────
 
@@ -31,6 +36,14 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         origin: p.origin(),
         features: post_component::render_features,
         configure: |config| config,
+    });
+
+    // Camera captures: publishes each renderer's captures and owns the
+    // textures they draw into.
+    p.add(RenderHostPartRegistration {
+        origin: p.origin(),
+        name: "post.camera_captures",
+        new: || Box::new(CameraCaptureHostPart::default()),
     });
 
     // ── Level records ───────────────────────────────────────────────────────

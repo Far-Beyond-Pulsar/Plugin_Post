@@ -9,6 +9,9 @@
 //!   [`CameraPostProcessSourceRow`]): the pass rows SceneDB derives from the
 //!   authored values; the plugin's row join places a volume at its owner
 //!   (`helio_pass_post_volumes::scene_rows`).
+//! - [`CameraCaptureComponent`]: a camera that draws into a texture widgets
+//!   and materials show, and the renderer part that drives it
+//!   ([`capture_host`]).
 //! - The plugin's Helio feature ([`render_features`]:
 //!   `helio_pass_post_volumes::PostVolumesFeature`, the blend that
 //!   publishes the frame's post settings) and its scene rows
@@ -19,11 +22,14 @@
 //! feature, in one place.
 
 pub mod camera;
+pub mod capture;
+pub mod capture_host;
 pub mod lens_overrides;
 pub mod records;
 pub mod volume;
 
 pub use camera::*;
+pub use capture::*;
 pub use lens_overrides::*;
 pub use volume::*;
 

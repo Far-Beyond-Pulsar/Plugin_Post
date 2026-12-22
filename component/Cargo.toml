@@ -21,6 +21,12 @@ pulsar_scenedb = { workspace = true }
 pulsar_scenedb_derive = { workspace = true }
 pulsar_world_registry = { workspace = true }
 pulsar_scene_model = { workspace = true }
+pulsar_findings = { workspace = true }
+# The render host part's seam (camera captures).
+engine_backend = { path = "../../../../crates/core/engine_backend", default-features = false, features = ["render"] }
+helio = { workspace = true }
+helio-core = { workspace = true }
+glam = { workspace = true }
 helio_component = { workspace = true }
 # The engine-class derive logs through it.
 tracing = { workspace = true }

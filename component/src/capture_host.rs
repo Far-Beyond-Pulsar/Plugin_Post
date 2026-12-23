@@ -22,6 +22,7 @@ use helio_pass_post_volumes::{
 use pulsar_findings::{Category, Finding, Severity};
 use pulsar_scene_model::attachments::{enabled_components, enabled_components_of};
 use pulsar_scene_model::hierarchy_transform::world_matrix_of;
+use pulsar_scene_model::motion::Stance;
 use pulsar_scenedb::{Entity, World};
 
 use crate::CameraCaptureComponent;
@@ -125,7 +126,9 @@ fn camera_of(
         .max_by_key(|camera| camera.priority);
     let mut lens = None;
     if let Some(camera) = camera {
-        (rotation, eye) = camera.rig().stand(rotation, eye);
+        (rotation, eye) = camera
+            .rig()
+            .stand(Stance::around(world, owner), rotation, eye);
         lens = Some(camera.resolved_projection());
     }
     let aspect = size[0] as f32 / size[1] as f32;

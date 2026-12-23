@@ -3,13 +3,11 @@
 //! placed by the plugin's row join with the owner's transform; camera
 //! settings reuse PostProcessSettingsProps.
 
+#[cfg(feature = "gpu")]
+mod settings;
+
 use crate::lens_overrides::LensOverridesProps;
 use engine_class_derive::{engine_class, world_component};
-use helio_pass_post_volumes::PostProcessVolumeDescriptor;
-use helio_pass_postprocess::{ExposureMode as HelioExposureMode, PostProcessSettings};
-use helio_pass_postprocess::{
-    HdrOutputMode as HelioHdrOutputMode, TonemapOperator as HelioTonemapOperator,
-};
 use pulsar_reflection::Reflectable;
 use serde::{Deserialize, Serialize};
 
@@ -172,118 +170,6 @@ impl Default for PostProcessOverrides {
             override_motion_blur: true,
             override_hdr_output: true,
         }
-    }
-}
-
-impl PostProcessOverrides {
-    pub fn mask(&self) -> [u32; 4] {
-        use helio_pass_postprocess::PostProcessProperty as P;
-        let groups: [(bool, &[usize]); 9] = [
-            (
-                self.override_exposure,
-                &[
-                    P::EXPOSURE_MODE,
-                    P::EXPOSURE_COMPENSATION,
-                    P::EXPOSURE_MIN,
-                    P::EXPOSURE_MAX,
-                    P::EXPOSURE_SPEED_UP,
-                    P::EXPOSURE_SPEED_DOWN,
-                    P::BLEND_WEIGHT_EXPOSURE,
-                ],
-            ),
-            (
-                self.override_bloom,
-                &[
-                    P::BLOOM_INTENSITY,
-                    P::BLOOM_THRESHOLD,
-                    P::BLOOM_KNEE,
-                    P::BLOOM_RADIUS,
-                    P::BLOOM_TINT,
-                    P::BLOOM_ENABLED,
-                    P::BLEND_WEIGHT_BLOOM,
-                ],
-            ),
-            (
-                self.override_color_grading,
-                &[
-                    P::COLOR_SATURATION,
-                    P::COLOR_CONTRAST,
-                    P::COLOR_GAMMA,
-                    P::COLOR_GAIN,
-                    P::COLOR_OFFSET,
-                    P::WHITE_TEMP,
-                    P::WHITE_TINT,
-                    P::WHITE_BALANCE_ENABLED,
-                    P::LIFT_COLOR,
-                    P::GAMMA_COLOR,
-                    P::GAIN_COLOR,
-                    P::SHADOWS_MAX,
-                    P::HIGHLIGHTS_MIN,
-                    P::SHADOW_HIGHLIGHT_BALANCE,
-                    P::HUE_SHIFT,
-                    P::LUT_GENERATION,
-                    P::LUT_INTENSITY,
-                    P::LUT_PLATFORM,
-                ],
-            ),
-            (
-                self.override_tonemap,
-                &[
-                    P::TONEMAP_OPERATOR,
-                    P::TONEMAP_EXPOSURE,
-                    P::TONEMAP_WHITE_POINT,
-                ],
-            ),
-            (
-                self.override_local_exposure,
-                &[
-                    P::LOCAL_EXPOSURE_HIGHLIGHT_CONTRAST,
-                    P::LOCAL_EXPOSURE_SHADOW_CONTRAST,
-                    P::LOCAL_EXPOSURE_DETAIL_STRENGTH,
-                ],
-            ),
-            (
-                self.override_vignette,
-                &[
-                    P::VIGNETTE_INTENSITY,
-                    P::VIGNETTE_SMOOTHNESS,
-                    P::VIGNETTE_ROUNDNESS,
-                    P::VIGNETTE_COLOR,
-                    P::VIGNETTE_ENABLED,
-                    P::BLEND_WEIGHT_VIGNETTE,
-                ],
-            ),
-            (
-                self.override_film_grain,
-                &[
-                    P::GRAIN_INTENSITY,
-                    P::GRAIN_RESPONSE,
-                    P::GRAIN_SIZE,
-                    P::GRAIN_ENABLED,
-                    P::BLEND_WEIGHT_GRAIN,
-                ],
-            ),
-            (
-                self.override_motion_blur,
-                &[
-                    P::MOTION_BLUR_AMOUNT,
-                    P::MOTION_BLUR_MAX,
-                    P::MOTION_BLUR_ENABLED,
-                    P::BLEND_WEIGHT_MOTION_BLUR,
-                ],
-            ),
-            (
-                self.override_hdr_output,
-                &[P::HDR_OUTPUT_MODE, P::HDR_MAX_NITS, P::HDR_UI_BRIGHTNESS],
-            ),
-        ];
-        let mut mask = P::NONE;
-        for (enabled, properties) in groups {
-            for &property in properties {
-                P::set(&mut mask, property, enabled);
-            }
-        }
-        mask
     }
 }
 
@@ -451,6 +337,8 @@ pub struct PostProcessSettingsProps {
 }
 
 impl Default for PostProcessSettingsProps {
+    /// The engine's own defaults, which `default_props_are_the_engines_defaults`
+    /// holds them to: a server has the settings without the renderer.
     fn default() -> Self {
         Self {
             exposure_mode: ExposureMode::Manual,
@@ -476,10 +364,9 @@ impl Default for PostProcessSettingsProps {
             tonemap_operator: TonemapOperator::AgxPunchy,
             tonemap_exposure: 1.0,
             tonemap_white_point: 1.0,
-            local_exposure_highlight_contrast:
-                helio_pass_postprocess::LOCAL_EXPOSURE_HIGHLIGHT_CONTRAST,
-            local_exposure_shadow_contrast: helio_pass_postprocess::LOCAL_EXPOSURE_SHADOW_CONTRAST,
-            local_exposure_detail_strength: helio_pass_postprocess::LOCAL_EXPOSURE_DETAIL_STRENGTH,
+            local_exposure_highlight_contrast: 1.0,
+            local_exposure_shadow_contrast: 0.7,
+            local_exposure_detail_strength: 1.0,
             vignette_enabled: false,
             vignette_intensity: 0.0,
             vignette_smoothness: 0.5,
@@ -512,123 +399,7 @@ impl Default for PostProcessSettingsProps {
     }
 }
 
-impl PostProcessSettingsProps {
-    pub fn to_settings(&self) -> PostProcessSettings {
-        PostProcessSettings {
-            exposure_mode: match self.exposure_mode {
-                ExposureMode::Manual => HelioExposureMode::Manual,
-                ExposureMode::Auto => HelioExposureMode::Auto,
-            },
-            exposure_compensation: self.exposure_compensation,
-            exposure_min: self.exposure_min,
-            exposure_max: self.exposure_max,
-            exposure_speed_up: self.exposure_speed_up,
-            exposure_speed_down: self.exposure_speed_down,
-            bloom_intensity: self.bloom_intensity,
-            bloom_threshold: self.bloom_threshold,
-            bloom_knee: self.bloom_knee,
-            bloom_radius: self.bloom_radius,
-            bloom_tint: self.bloom_tint,
-            bloom_enabled: self.bloom_enabled,
-            color_saturation: self.color_saturation,
-            color_contrast: self.color_contrast,
-            color_gamma: self.color_gamma,
-            color_gain: self.color_gain,
-            color_offset: self.color_offset,
-            white_temp: self.white_temp,
-            white_tint: self.white_tint,
-            white_balance_enabled: self.white_balance_enabled,
-            tonemap_operator: match self.tonemap_operator {
-                TonemapOperator::None => HelioTonemapOperator::None,
-                TonemapOperator::Aces => HelioTonemapOperator::Aces,
-                TonemapOperator::Filmic => HelioTonemapOperator::Filmic,
-                TonemapOperator::Reinhard => HelioTonemapOperator::Reinhard,
-                TonemapOperator::Uncharted2 => HelioTonemapOperator::Uncharted2,
-                TonemapOperator::Lottes => HelioTonemapOperator::Lottes,
-                TonemapOperator::Agx => HelioTonemapOperator::Agx,
-                TonemapOperator::AgxPunchy => HelioTonemapOperator::AgxPunchy,
-            },
-            tonemap_exposure: self.tonemap_exposure,
-            tonemap_white_point: self.tonemap_white_point,
-            local_exposure_highlight_contrast: self.local_exposure_highlight_contrast,
-            local_exposure_shadow_contrast: self.local_exposure_shadow_contrast,
-            local_exposure_detail_strength: self.local_exposure_detail_strength,
-            vignette_intensity: self.vignette_intensity,
-            vignette_smoothness: self.vignette_smoothness,
-            vignette_roundness: self.vignette_roundness,
-            vignette_color: self.vignette_color,
-            vignette_enabled: self.vignette_enabled,
-            grain_intensity: self.grain_intensity,
-            grain_response: self.grain_response,
-            grain_size: self.grain_size,
-            grain_enabled: self.grain_enabled,
-            motion_blur_amount: self.motion_blur_amount,
-            motion_blur_max: self.motion_blur_max,
-            motion_blur_enabled: self.motion_blur_enabled,
-            blend_weight_bloom: self.blend_weight_bloom,
-            blend_weight_motion_blur: self.blend_weight_motion_blur,
-            blend_weight_vignette: self.blend_weight_vignette,
-            blend_weight_grain: self.blend_weight_grain,
-            blend_weight_exposure: self.blend_weight_exposure,
-            hdr_output_mode: match self.hdr_output_mode {
-                HdrOutputMode::Ldr => HelioHdrOutputMode::Ldr,
-                HdrOutputMode::Hdr10 => HelioHdrOutputMode::Hdr10,
-                HdrOutputMode::ScRgb => HelioHdrOutputMode::ScRgb,
-                HdrOutputMode::Passthrough => HelioHdrOutputMode::Passthrough,
-            },
-            hdr_max_nits: self.hdr_max_nits,
-            hdr_ui_brightness: self.hdr_ui_brightness,
-            lift_color: self.lift_color,
-            gamma_color: self.gamma_color,
-            gain_color: self.gain_color,
-            shadows_max: self.shadows_max,
-            highlights_min: self.highlights_min,
-            shadow_highlight_balance: self.shadow_highlight_balance,
-            hue_shift: self.hue_shift,
-            // Internal bookkeeping, not author-facing -- see this module's
-            // top doc.
-            lut_generation: 0,
-            lut_intensity: self.lut_intensity,
-            lut_platform: 0,
-        }
-    }
-}
-
-impl PostProcessVolumeComponent {
-    /// The volume as a pass descriptor centred on the origin, unscaled: the
-    /// environment join places it with the owner's transform.
-    pub fn local_descriptor(&self) -> PostProcessVolumeDescriptor {
-        let [sx, sy, sz] = self.size;
-        PostProcessVolumeDescriptor {
-            bounds_min: [-sx * 0.5, -sy * 0.5, -sz * 0.5],
-            bounds_max: [sx * 0.5, sy * 0.5, sz * 0.5],
-            priority: self.priority,
-            blend_radius: self.blend_radius,
-            blend_weight: self.blend_weight,
-            unbound: self.unbound,
-            override_mask: self.overrides.mask(),
-            settings: self.settings.to_settings(),
-            lens: self.lens.to_block(),
-        }
-    }
-}
-
 // The plugin's root crate registers the class.
 #[world_component]
 impl PostProcessVolumeComponent {}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// An authored component left at its defaults renders the engine's
-    /// defaults: the editor and every host start from the same look Helio's
-    /// own renderer does.
-    #[test]
-    fn default_props_are_the_engines_defaults() {
-        assert_eq!(
-            format!("{:?}", PostProcessSettingsProps::default().to_settings()),
-            format!("{:?}", PostProcessSettings::default()),
-        );
-    }
-}

@@ -30,6 +30,8 @@ pub use post_component;
 #[cfg(feature = "editor")]
 pub use post_editor;
 
+#[cfg(feature = "gpu")]
+mod rendering;
 pub mod runtime;
 
 #[cfg(feature = "editor")]

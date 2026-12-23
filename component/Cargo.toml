@@ -10,9 +10,27 @@ description = "Post-process volumes (pulsar.post): the post-process volume and c
 name = "post_component"
 
 [features]
-# `#[derive(SceneStore)]` checks the deriving crate's own `gpu` feature.
 default = ["gpu"]
-gpu = []
+# The rendering half: the rows, the passes and their settings. A dedicated
+# server builds the components without it.
+gpu = [
+    "dep:helio",
+    "dep:helio-core",
+    "dep:glam",
+    "dep:pulsar_findings",
+    "dep:bytemuck",
+    "dep:wgpu",
+    "dep:helio-feature-api",
+    "dep:helio-scene-join",
+    "dep:helio-pass-postprocess",
+    "dep:helio-pass-post-volumes",
+    "dep:helio-lens-api",
+    "helio_component/gpu",
+    "pulsar_scenedb/gpu",
+    "pulsar_scene_model/gpu",
+    "engine_backend/render",
+]
+# `#[derive(SceneStore)]` checks the deriving crate's own `gpu` feature.
 
 [dependencies]
 engine_class_derive = { workspace = true }
@@ -21,24 +39,24 @@ pulsar_scenedb = { workspace = true }
 pulsar_scenedb_derive = { workspace = true }
 pulsar_world_registry = { workspace = true }
 pulsar_scene_model = { workspace = true }
-pulsar_findings = { workspace = true }
+pulsar_findings = { workspace = true, optional = true }
 # The render host part's seam (camera captures).
-engine_backend = { path = "../../../../crates/core/engine_backend", default-features = false, features = ["render"] }
-helio = { workspace = true }
-helio-core = { workspace = true }
-glam = { workspace = true }
+engine_backend = { path = "../../../../crates/core/engine_backend", default-features = false }
+helio = { workspace = true, optional = true }
+helio-core = { workspace = true, optional = true }
+glam = { workspace = true, optional = true }
 helio_component = { workspace = true }
 # The engine-class derive logs through it.
 tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-bytemuck = { workspace = true, features = ["derive"] }
-wgpu = { workspace = true }
-helio-feature-api = { workspace = true }
-helio-scene-join = { workspace = true }
-helio-pass-postprocess = { workspace = true }
-helio-pass-post-volumes = { workspace = true }
-helio-lens-api = { workspace = true }
+bytemuck = { workspace = true, features = ["derive"], optional = true }
+wgpu = { workspace = true, optional = true }
+helio-feature-api = { workspace = true, optional = true }
+helio-scene-join = { workspace = true, optional = true }
+helio-pass-postprocess = { workspace = true, optional = true }
+helio-pass-post-volumes = { workspace = true, optional = true }
+helio-lens-api = { workspace = true, optional = true }
 
 [lints]
 workspace = true

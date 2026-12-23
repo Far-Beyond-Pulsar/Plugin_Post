@@ -109,6 +109,10 @@ fn blend_settings(base: GpuPostProcessUniforms, vol: GpuPostProcessUniforms, t: 
     if overridden(mask, 62u) { r.lut_platform = select(base.lut_platform, vol.lut_platform, t >= 0.5); }
     if overridden(mask, 84u) { r.local_exposure_highlight_contrast = base.local_exposure_highlight_contrast + (vol.local_exposure_highlight_contrast - base.local_exposure_highlight_contrast) * t; }
     if overridden(mask, 85u) { r.local_exposure_shadow_contrast = base.local_exposure_shadow_contrast + (vol.local_exposure_shadow_contrast - base.local_exposure_shadow_contrast) * t; }
+    if overridden(mask, 88u) { r.film_slope = base.film_slope + (vol.film_slope - base.film_slope) * t; }
+    if overridden(mask, 89u) { r.film_toe = base.film_toe + (vol.film_toe - base.film_toe) * t; }
+    if overridden(mask, 90u) { r.film_shoulder = base.film_shoulder + (vol.film_shoulder - base.film_shoulder) * t; }
+    if overridden(mask, 91u) { r.film_white_clip = base.film_white_clip + (vol.film_white_clip - base.film_white_clip) * t; }
     if overridden(mask, 87u) { r.exposure_sky_weight = base.exposure_sky_weight + (vol.exposure_sky_weight - base.exposure_sky_weight) * t; }
     if overridden(mask, 86u) { r.local_exposure_detail_strength = base.local_exposure_detail_strength + (vol.local_exposure_detail_strength - base.local_exposure_detail_strength) * t; }
     return r;

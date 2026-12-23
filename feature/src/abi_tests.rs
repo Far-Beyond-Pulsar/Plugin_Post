@@ -254,7 +254,7 @@ fn resolver_matches_the_rust_blender_property_by_property() {
 
     // Named properties land on their fields: only those bytes change.
     use std::mem::{offset_of, size_of};
-    let fields: [(usize, usize, usize); 9] = [
+    let fields: [(usize, usize, usize); 13] = [
         (
             PostProcessProperty::BLOOM_TINT,
             offset_of!(GpuPostProcessUniforms, bloom_tint),
@@ -283,6 +283,26 @@ fn resolver_matches_the_rust_blender_property_by_property() {
         (
             PostProcessProperty::EXPOSURE_SKY_WEIGHT,
             offset_of!(GpuPostProcessUniforms, exposure_sky_weight),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_SLOPE,
+            offset_of!(GpuPostProcessUniforms, film_slope),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_TOE,
+            offset_of!(GpuPostProcessUniforms, film_toe),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_SHOULDER,
+            offset_of!(GpuPostProcessUniforms, film_shoulder),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_WHITE_CLIP,
+            offset_of!(GpuPostProcessUniforms, film_white_clip),
             4,
         ),
         (

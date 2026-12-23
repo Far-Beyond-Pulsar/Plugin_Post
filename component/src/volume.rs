@@ -34,6 +34,9 @@ pub enum TonemapOperator {
     Agx,
     /// AgX with its punchy look: more contrast and saturation.
     AgxPunchy,
+    /// A film curve whose steepness, dark end and bright end are set by the
+    /// Film settings below. Middle grey stays middle grey.
+    FilmAdjustable,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
@@ -254,6 +257,22 @@ pub struct PostProcessSettingsProps {
     pub tonemap_exposure: f32,
     #[property(min = 0.0, max = 20.0, step = 0.05, category = "Tonemap")]
     pub tonemap_white_point: f32,
+    /// Film Adjustable only: how steep the middle of the curve is. Higher
+    /// means more contrast.
+    #[property(min = 0.4, max = 1.5, step = 0.01, category = "Tonemap")]
+    pub film_slope: f32,
+    /// Film Adjustable only: how much of the range the dark end takes. Higher
+    /// means deeper shadows.
+    #[property(min = 0.0, max = 0.8, step = 0.01, category = "Tonemap")]
+    pub film_toe: f32,
+    /// Film Adjustable only: how much of the range the bright end takes to
+    /// roll off. Higher means softer highlights.
+    #[property(min = 0.0, max = 0.9, step = 0.01, category = "Tonemap")]
+    pub film_shoulder: f32,
+    /// Film Adjustable only: how early the brightest parts reach full white.
+    /// Higher means sooner.
+    #[property(min = 0.0, max = 0.2, step = 0.01, category = "Tonemap")]
+    pub film_white_clip: f32,
 
     // ── Local Exposure ──────────────────────────────────────────────────
     // Edge-aware local tone mapping: each region's mean brightness moves
@@ -371,6 +390,10 @@ impl Default for PostProcessSettingsProps {
             tonemap_operator: TonemapOperator::AgxPunchy,
             tonemap_exposure: 1.0,
             tonemap_white_point: 1.0,
+            film_slope: 0.88,
+            film_toe: 0.55,
+            film_shoulder: 0.26,
+            film_white_clip: 0.04,
             local_exposure_highlight_contrast: 1.0,
             local_exposure_shadow_contrast: 0.7,
             local_exposure_detail_strength: 1.0,

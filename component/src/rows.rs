@@ -213,15 +213,15 @@ mod tests {
 
     #[test]
     fn rows_have_the_documented_word_counts() {
-        assert_eq!(std::mem::size_of::<PostProcessVolumeSourceRow>(), 108 * 4);
-        assert_eq!(std::mem::size_of::<CameraPostProcessSourceRow>(), 96 * 4);
+        assert_eq!(std::mem::size_of::<PostProcessVolumeSourceRow>(), 120 * 4);
+        assert_eq!(std::mem::size_of::<CameraPostProcessSourceRow>(), 108 * 4);
         assert_eq!(
             std::mem::size_of::<helio_pass_post_volumes::PostProcessVolumeRow>(),
-            112 * 4
+            124 * 4
         );
         assert_eq!(
             std::mem::size_of::<helio_pass_post_volumes::CameraPostProcessRow>(),
-            96 * 4
+            108 * 4
         );
         assert_eq!(
             std::mem::size_of::<PostProcessVolumeSourceRow>() as u64,

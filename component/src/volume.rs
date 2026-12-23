@@ -205,6 +205,12 @@ pub struct PostProcessSettingsProps {
     /// Seconds to adapt from bright to dark.
     #[property(min = 0.0, max = 10.0, step = 0.05, category = "Exposure")]
     pub exposure_speed_down: f32,
+    /// How much automatic exposure counts the sky: 0 not at all (what stands
+    /// before it is exposed for itself, and a bright sky may burn out), 1 as
+    /// much as anything else in the picture, as a camera does. Black space
+    /// never counts.
+    #[property(min = 0.0, max = 1.0, step = 0.05, category = "Exposure")]
+    pub exposure_sky_weight: f32,
 
     // ── Bloom ───────────────────────────────────────────────────────────
     #[property(category = "Bloom")]
@@ -347,6 +353,7 @@ impl Default for PostProcessSettingsProps {
             exposure_max: 4.0,
             exposure_speed_up: 0.5,
             exposure_speed_down: 1.0,
+            exposure_sky_weight: 0.0,
             bloom_enabled: false,
             bloom_intensity: 0.3,
             bloom_threshold: 1.0,

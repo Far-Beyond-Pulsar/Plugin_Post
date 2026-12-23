@@ -259,6 +259,11 @@ impl RenderPass for CameraCapturePass {
         Ok(())
     }
 
+    /// The captures of this frame, whose targets `prepare` has kept.
+    fn retains_view(&self, key: u64) -> bool {
+        self.targets.contains_key(&key)
+    }
+
     fn renders_views(&self) -> bool {
         self.frame
             .as_ref()

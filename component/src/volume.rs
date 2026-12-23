@@ -402,4 +402,3 @@ impl Default for PostProcessSettingsProps {
 // The plugin's root crate registers the class.
 #[world_component]
 impl PostProcessVolumeComponent {}
-

@@ -207,6 +207,14 @@ pub fn render_features() -> helio_feature_api::FeatureSet {
     helio_feature_api::FeatureSet::new().with(helio_pass_post_volumes::PostVolumesFeature)
 }
 
+// The join reads rows of these sizes.
+const _: () = assert!(
+    size_of::<PostProcessVolumeSourceRow>() as u64 == helio_pass_post_volumes::scene_rows::POST_PROCESS_VOLUME_SOURCE_ROW_BYTES
+);
+const _: () = assert!(
+    size_of::<CameraPostProcessSourceRow>() as u64 == helio_pass_post_volumes::scene_rows::CAMERA_POST_PROCESS_SOURCE_ROW_BYTES
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;

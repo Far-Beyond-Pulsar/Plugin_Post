@@ -379,6 +379,18 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, PostProcessProperty::EXPOSURE_SKY_WEIGHT) {
         a.exposure_sky_weight += (b.exposure_sky_weight - a.exposure_sky_weight) * t;
     }
+    if PostProcessProperty::contains(mask, PostProcessProperty::FILM_SLOPE) {
+        a.film_slope += (b.film_slope - a.film_slope) * t;
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::FILM_TOE) {
+        a.film_toe += (b.film_toe - a.film_toe) * t;
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::FILM_SHOULDER) {
+        a.film_shoulder += (b.film_shoulder - a.film_shoulder) * t;
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::FILM_WHITE_CLIP) {
+        a.film_white_clip += (b.film_white_clip - a.film_white_clip) * t;
+    }
     a
 }
 

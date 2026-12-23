@@ -2,7 +2,9 @@
 //! every runtime contribution, grouped by the engine seam it plugs into.
 
 use engine_backend::scene::{ClassSpec, ComponentsBuilder};
-use post_component::{CameraCaptureComponent, CameraPostProcessComponent, PostProcessVolumeComponent};
+use post_component::{
+    CameraCaptureComponent, CameraPostProcessComponent, PostProcessVolumeComponent,
+};
 
 /// Everything the post-process plugin registers for a game.
 pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {

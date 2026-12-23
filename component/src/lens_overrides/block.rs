@@ -2,7 +2,10 @@
 
 use super::*;
 
-use helio_lens_api::{GpuLensVolumeOverrides, OVERRIDE_CHROMATIC_ABERRATION, OVERRIDE_FOCUS_DISTANCE, OVERRIDE_VIGNETTE_STRENGTH};
+use helio_lens_api::{
+    GpuLensVolumeOverrides, OVERRIDE_CHROMATIC_ABERRATION, OVERRIDE_FOCUS_DISTANCE,
+    OVERRIDE_VIGNETTE_STRENGTH,
+};
 
 impl LensOverridesProps {
     /// The volume row's lens block.

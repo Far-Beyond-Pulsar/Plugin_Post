@@ -26,7 +26,7 @@ struct GpuPostProcessVolume {
     settings:       GpuPostProcessUniforms,  // 64
     // The lens's blendable overrides (`helio_lens_api`), blended apart from the
     // post settings into the lens's own contract.
-    lens:           LensVolumeOverrides,     // 432
+    lens:           LensVolumeOverrides,     // 480
 }
 
 struct CameraPostProcessComponent {
@@ -115,6 +115,14 @@ fn blend_settings(base: GpuPostProcessUniforms, vol: GpuPostProcessUniforms, t: 
     if overridden(mask, 91u) { r.film_white_clip = base.film_white_clip + (vol.film_white_clip - base.film_white_clip) * t; }
     if overridden(mask, 87u) { r.exposure_sky_weight = base.exposure_sky_weight + (vol.exposure_sky_weight - base.exposure_sky_weight) * t; }
     if overridden(mask, 86u) { r.local_exposure_detail_strength = base.local_exposure_detail_strength + (vol.local_exposure_detail_strength - base.local_exposure_detail_strength) * t; }
+    if overridden(mask, 92u) { r.vignette_model = select(base.vignette_model, vol.vignette_model, t >= 0.5); }
+    if overridden(mask, 93u) { r.vignette_natural_strength = base.vignette_natural_strength + (vol.vignette_natural_strength - base.vignette_natural_strength) * t; }
+    if overridden(mask, 94u) { r.bloom_mode = select(base.bloom_mode, vol.bloom_mode, t >= 0.5); }
+    if overridden(mask, 95u) { r.shadows_gain = base.shadows_gain + (vol.shadows_gain - base.shadows_gain) * t; }
+    if overridden(mask, 96u) { r.midtones_gain = base.midtones_gain + (vol.midtones_gain - base.midtones_gain) * t; }
+    if overridden(mask, 97u) { r.highlights_gain = base.highlights_gain + (vol.highlights_gain - base.highlights_gain) * t; }
+    if overridden(mask, 98u) { r.local_exposure_pivot = select(base.local_exposure_pivot, vol.local_exposure_pivot, t >= 0.5); }
+    if overridden(mask, 99u) { r.grain_scales_with_height = select(base.grain_scales_with_height, vol.grain_scales_with_height, t >= 0.5); }
     return r;
 }
 fn volume_weight(pos: vec3<f32>, v: GpuPostProcessVolume) -> f32 {

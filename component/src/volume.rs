@@ -52,6 +52,37 @@ pub enum HdrOutputMode {
     Passthrough,
 }
 
+/// How bloom puts its light into the picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
+pub enum BloomMode {
+    /// Light above the threshold is blurred and added on top.
+    #[default]
+    Add,
+    /// No threshold: intensity is the share of all light moved into the blur,
+    /// so none is added.
+    Scatter,
+}
+
+/// The vignette's shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
+pub enum VignetteModel {
+    /// A ramp from the middle of the finished picture.
+    #[default]
+    Radial,
+    /// A lens's cosine-fourth falloff, on scene light before the tone curve.
+    Natural,
+}
+
+/// What local exposure measures regions against.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
+pub enum LocalExposurePivot {
+    /// What the whole exposure brings to middle grey.
+    #[default]
+    Exposure,
+    /// Automatic exposure's metered average, without compensation.
+    MeteredAverage,
+}
+
 /// A post-process settings volume, centered on the owning object.
 #[engine_class(category = "Rendering", clone, debug, serialize, deserialize)]
 #[category("Volume", category_color = "#8F8F8F")]
@@ -218,6 +249,10 @@ pub struct PostProcessSettingsProps {
     // ── Bloom ───────────────────────────────────────────────────────────
     #[property(category = "Bloom")]
     pub bloom_enabled: bool,
+    /// Add puts light above the threshold on top; Scatter moves a share of all
+    /// light into the glow (intensity up to 1) and ignores threshold and knee.
+    #[property(category = "Bloom")]
+    pub bloom_mode: BloomMode,
     #[property(min = 0.0, max = 10.0, step = 0.01, category = "Bloom")]
     pub bloom_intensity: f32,
     #[property(min = 0.0, max = 10.0, step = 0.01, category = "Bloom")]
@@ -240,6 +275,15 @@ pub struct PostProcessSettingsProps {
     pub color_gain: [f32; 3],
     #[property(category = "Color Grading")]
     pub color_offset: [f32; 3],
+    /// Gain on light darker than "Shadows Max", on top of Color Gain.
+    #[property(category = "Color Grading")]
+    pub shadows_gain: [f32; 3],
+    /// Gain on light between the shadows and the highlights.
+    #[property(category = "Color Grading")]
+    pub midtones_gain: [f32; 3],
+    /// Gain on light brighter than "Highlights Min".
+    #[property(category = "Color Grading")]
+    pub highlights_gain: [f32; 3],
 
     // ── White Balance ───────────────────────────────────────────────────
     #[property(category = "White Balance")]
@@ -288,10 +332,22 @@ pub struct PostProcessSettingsProps {
     /// Contrast within a region (1 = kept, above 1 sharpened).
     #[property(min = 0.0, max = 2.0, step = 0.01, category = "Local Exposure")]
     pub local_exposure_detail_strength: f32,
+    /// What regions are measured against. Metered Average needs automatic
+    /// exposure and ignores its compensation.
+    #[property(category = "Local Exposure")]
+    pub local_exposure_pivot: LocalExposurePivot,
 
     // ── Vignette ────────────────────────────────────────────────────────
     #[property(category = "Vignette")]
     pub vignette_enabled: bool,
+    /// Radial darkens the finished picture by the settings below; Natural
+    /// follows the lens angle and takes only the natural strength.
+    #[property(category = "Vignette")]
+    pub vignette_model: VignetteModel,
+    /// Natural only: 1 is the cosine-fourth law of the camera's lens angle,
+    /// 0 none, more a stronger falloff.
+    #[property(min = 0.0, max = 4.0, step = 0.01, category = "Vignette")]
+    pub vignette_natural_strength: f32,
     #[property(min = 0.0, max = 1.0, step = 0.01, category = "Vignette")]
     pub vignette_intensity: f32,
     #[property(min = 0.0, max = 1.0, step = 0.01, category = "Vignette")]
@@ -310,6 +366,10 @@ pub struct PostProcessSettingsProps {
     pub grain_response: f32,
     #[property(min = 0.1, max = 10.0, step = 0.05, category = "Film Grain")]
     pub grain_size: f32,
+    /// Grain Size counts pixels of a picture 1080 high and grows with the
+    /// output, so grain looks the same at every resolution.
+    #[property(category = "Film Grain")]
+    pub grain_scales_with_height: bool,
 
     // ── Motion Blur ─────────────────────────────────────────────────────
     #[property(category = "Motion Blur")]
@@ -374,6 +434,7 @@ impl Default for PostProcessSettingsProps {
             exposure_speed_down: 1.0,
             exposure_sky_weight: 0.0,
             bloom_enabled: false,
+            bloom_mode: BloomMode::Add,
             bloom_intensity: 0.3,
             bloom_threshold: 1.0,
             bloom_knee: 0.1,
@@ -384,6 +445,9 @@ impl Default for PostProcessSettingsProps {
             color_gamma: [1.0, 1.0, 1.0],
             color_gain: [1.0, 1.0, 1.0],
             color_offset: [0.0, 0.0, 0.0],
+            shadows_gain: [1.0; 3],
+            midtones_gain: [1.0; 3],
+            highlights_gain: [1.0; 3],
             white_balance_enabled: false,
             white_temp: 6500.0,
             white_tint: 0.0,
@@ -397,7 +461,10 @@ impl Default for PostProcessSettingsProps {
             local_exposure_highlight_contrast: 1.0,
             local_exposure_shadow_contrast: 0.7,
             local_exposure_detail_strength: 1.0,
+            local_exposure_pivot: LocalExposurePivot::Exposure,
             vignette_enabled: false,
+            vignette_model: VignetteModel::Radial,
+            vignette_natural_strength: 1.0,
             vignette_intensity: 0.0,
             vignette_smoothness: 0.5,
             vignette_roundness: 0.5,
@@ -406,6 +473,7 @@ impl Default for PostProcessSettingsProps {
             grain_intensity: 0.0,
             grain_response: 1.0,
             grain_size: 1.0,
+            grain_scales_with_height: false,
             motion_blur_enabled: false,
             motion_blur_amount: 0.0,
             motion_blur_max: 64.0,

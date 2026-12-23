@@ -5,8 +5,9 @@ use super::*;
 use helio_pass_post_volumes::PostProcessVolumeDescriptor;
 use helio_pass_postprocess::PostProcessSettings;
 use helio_pass_postprocess::{
-    ExposureMode as HelioExposureMode, HdrOutputMode as HelioHdrOutputMode,
-    TonemapOperator as HelioTonemapOperator,
+    BloomMode as HelioBloomMode, ExposureMode as HelioExposureMode,
+    HdrOutputMode as HelioHdrOutputMode, LocalExposurePivot as HelioLocalExposurePivot,
+    TonemapOperator as HelioTonemapOperator, VignetteModel as HelioVignetteModel,
 };
 
 impl PostProcessOverrides {
@@ -35,6 +36,7 @@ impl PostProcessOverrides {
                     P::BLOOM_RADIUS,
                     P::BLOOM_TINT,
                     P::BLOOM_ENABLED,
+                    P::BLOOM_MODE,
                     P::BLEND_WEIGHT_BLOOM,
                 ],
             ),
@@ -59,6 +61,9 @@ impl PostProcessOverrides {
                     P::LUT_GENERATION,
                     P::LUT_INTENSITY,
                     P::LUT_PLATFORM,
+                    P::SHADOWS_GAIN,
+                    P::MIDTONES_GAIN,
+                    P::HIGHLIGHTS_GAIN,
                 ],
             ),
             (
@@ -79,6 +84,7 @@ impl PostProcessOverrides {
                     P::LOCAL_EXPOSURE_HIGHLIGHT_CONTRAST,
                     P::LOCAL_EXPOSURE_SHADOW_CONTRAST,
                     P::LOCAL_EXPOSURE_DETAIL_STRENGTH,
+                    P::LOCAL_EXPOSURE_PIVOT,
                 ],
             ),
             (
@@ -89,6 +95,8 @@ impl PostProcessOverrides {
                     P::VIGNETTE_ROUNDNESS,
                     P::VIGNETTE_COLOR,
                     P::VIGNETTE_ENABLED,
+                    P::VIGNETTE_MODEL,
+                    P::VIGNETTE_NATURAL_STRENGTH,
                     P::BLEND_WEIGHT_VIGNETTE,
                 ],
             ),
@@ -99,6 +107,7 @@ impl PostProcessOverrides {
                     P::GRAIN_RESPONSE,
                     P::GRAIN_SIZE,
                     P::GRAIN_ENABLED,
+                    P::GRAIN_SCALES_WITH_HEIGHT,
                     P::BLEND_WEIGHT_GRAIN,
                 ],
             ),
@@ -145,11 +154,18 @@ impl PostProcessSettingsProps {
             bloom_radius: self.bloom_radius,
             bloom_tint: self.bloom_tint,
             bloom_enabled: self.bloom_enabled,
+            bloom_mode: match self.bloom_mode {
+                BloomMode::Add => HelioBloomMode::Add,
+                BloomMode::Scatter => HelioBloomMode::Scatter,
+            },
             color_saturation: self.color_saturation,
             color_contrast: self.color_contrast,
             color_gamma: self.color_gamma,
             color_gain: self.color_gain,
             color_offset: self.color_offset,
+            shadows_gain: self.shadows_gain,
+            midtones_gain: self.midtones_gain,
+            highlights_gain: self.highlights_gain,
             white_temp: self.white_temp,
             white_tint: self.white_tint,
             white_balance_enabled: self.white_balance_enabled,
@@ -173,6 +189,15 @@ impl PostProcessSettingsProps {
             local_exposure_highlight_contrast: self.local_exposure_highlight_contrast,
             local_exposure_shadow_contrast: self.local_exposure_shadow_contrast,
             local_exposure_detail_strength: self.local_exposure_detail_strength,
+            local_exposure_pivot: match self.local_exposure_pivot {
+                LocalExposurePivot::Exposure => HelioLocalExposurePivot::Exposure,
+                LocalExposurePivot::MeteredAverage => HelioLocalExposurePivot::MeteredAverage,
+            },
+            vignette_model: match self.vignette_model {
+                VignetteModel::Radial => HelioVignetteModel::Radial,
+                VignetteModel::Natural => HelioVignetteModel::Natural,
+            },
+            vignette_natural_strength: self.vignette_natural_strength,
             vignette_intensity: self.vignette_intensity,
             vignette_smoothness: self.vignette_smoothness,
             vignette_roundness: self.vignette_roundness,
@@ -182,6 +207,7 @@ impl PostProcessSettingsProps {
             grain_response: self.grain_response,
             grain_size: self.grain_size,
             grain_enabled: self.grain_enabled,
+            grain_scales_with_height: self.grain_scales_with_height,
             motion_blur_amount: self.motion_blur_amount,
             motion_blur_max: self.motion_blur_max,
             motion_blur_enabled: self.motion_blur_enabled,

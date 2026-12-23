@@ -39,9 +39,9 @@ pub struct GpuPostProcessVolume {
 // WGSL places `settings` at 64 because GpuPostProcessUniforms aligns to 16.
 const _: () = assert!(std::mem::offset_of!(GpuPostProcessVolume, settings) == 64);
 // Storage-buffer array stride must match WGSL's, which rounds to the 16-byte alignment.
-// 64 (header) + 368 (settings) + 16 (the lens block) = 448.
-const _: () = assert!(std::mem::offset_of!(GpuPostProcessVolume, lens) == 432);
-const _: () = assert!(std::mem::size_of::<GpuPostProcessVolume>() == 448);
+// 64 (header) + 416 (settings) + 16 (the lens block) = 496.
+const _: () = assert!(std::mem::offset_of!(GpuPostProcessVolume, lens) == 480);
+const _: () = assert!(std::mem::size_of::<GpuPostProcessVolume>() == 496);
 const _: () = assert!(std::mem::size_of::<GpuPostProcessVolume>() % 16 == 0);
 
 // ── PostProcessVolume descriptor (CPU-side) ────────────────────────────────────
@@ -390,6 +390,45 @@ fn blend_properties(
     }
     if PostProcessProperty::contains(mask, PostProcessProperty::FILM_WHITE_CLIP) {
         a.film_white_clip += (b.film_white_clip - a.film_white_clip) * t;
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::VIGNETTE_MODEL) {
+        if t >= 0.5 {
+            a.vignette_model = b.vignette_model;
+        }
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::VIGNETTE_NATURAL_STRENGTH) {
+        a.vignette_natural_strength +=
+            (b.vignette_natural_strength - a.vignette_natural_strength) * t;
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::BLOOM_MODE) {
+        if t >= 0.5 {
+            a.bloom_mode = b.bloom_mode;
+        }
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::SHADOWS_GAIN) {
+        for c in 0..3 {
+            a.shadows_gain[c] += (b.shadows_gain[c] - a.shadows_gain[c]) * t;
+        }
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::MIDTONES_GAIN) {
+        for c in 0..3 {
+            a.midtones_gain[c] += (b.midtones_gain[c] - a.midtones_gain[c]) * t;
+        }
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::HIGHLIGHTS_GAIN) {
+        for c in 0..3 {
+            a.highlights_gain[c] += (b.highlights_gain[c] - a.highlights_gain[c]) * t;
+        }
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::LOCAL_EXPOSURE_PIVOT) {
+        if t >= 0.5 {
+            a.local_exposure_pivot = b.local_exposure_pivot;
+        }
+    }
+    if PostProcessProperty::contains(mask, PostProcessProperty::GRAIN_SCALES_WITH_HEIGHT) {
+        if t >= 0.5 {
+            a.grain_scales_with_height = b.grain_scales_with_height;
+        }
     }
     a
 }

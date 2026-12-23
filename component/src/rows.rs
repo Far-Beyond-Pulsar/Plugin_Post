@@ -24,9 +24,8 @@ pub struct PostProcessVolumeSourceRow {
     pub params: [u32; 4],
     #[gpu]
     pub mask: [u32; 4],
-    /// The settings' 92 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
-    /// bytes) in the array shapes reflection registers: eleven of eight and one
-    /// of four.
+    /// The settings' 104 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
+    /// bytes) in the array shape reflection registers: thirteen of eight.
     #[gpu]
     pub settings_0: [u32; 8],
     #[gpu]
@@ -50,7 +49,9 @@ pub struct PostProcessVolumeSourceRow {
     #[gpu]
     pub settings_10: [u32; 8],
     #[gpu]
-    pub settings_11: [u32; 4],
+    pub settings_11: [u32; 8],
+    #[gpu]
+    pub settings_12: [u32; 8],
     /// The volume's lens overrides (`helio_lens_api::GpuLensVolumeOverrides`).
     #[gpu]
     pub lens: [u32; 4],
@@ -65,9 +66,8 @@ pub struct PostProcessVolumeSourceRow {
 pub struct CameraPostProcessSourceRow {
     #[gpu]
     pub header: [u32; 4],
-    /// The settings' 92 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
-    /// bytes) in the array shapes reflection registers: eleven of eight and one
-    /// of four.
+    /// The settings' 104 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
+    /// bytes) in the array shape reflection registers: thirteen of eight.
     #[gpu]
     pub settings_0: [u32; 8],
     #[gpu]
@@ -91,7 +91,9 @@ pub struct CameraPostProcessSourceRow {
     #[gpu]
     pub settings_10: [u32; 8],
     #[gpu]
-    pub settings_11: [u32; 4],
+    pub settings_11: [u32; 8],
+    #[gpu]
+    pub settings_12: [u32; 8],
 }
 
 /// `bytes`, which must be exactly a `T`, as a `T`.

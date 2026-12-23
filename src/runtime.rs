@@ -1,13 +1,9 @@
 //! What the post-process plugin registers for a game (and the editor):
 //! every runtime contribution, grouped by the engine seam it plugs into.
 
-use engine_backend::scene::SceneRowsRegistration;
 use engine_backend::scene::{ClassSpec, ComponentsBuilder};
-use engine_backend::subsystems::render::RenderFeatureRegistration;
-use engine_backend::subsystems::render::helio_renderer::RenderHostPartRegistration;
 use post_component::{
     CameraCaptureComponent, CameraPostProcessComponent, PostProcessVolumeComponent,
-    capture_host::CameraCaptureHostPart,
 };
 
 /// Everything the post-process plugin registers for a game.
@@ -18,33 +14,6 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         .class::<PostProcessVolumeComponent>(ClassSpec::default())
         .class::<CameraPostProcessComponent>(ClassSpec::default())
         .class::<CameraCaptureComponent>(ClassSpec::default());
-
-    // ── Rendering ───────────────────────────────────────────────────────────
-
-    // The volumes' and camera baselines' source rows and the row join that
-    // places a volume at its owner.
-    p.add(SceneRowsRegistration {
-        origin: p.origin(),
-        name: "post.rows",
-        register_columns: post_component::register_columns,
-        derivation: Some(post_component::derivation),
-    });
-
-    // The blend that resolves the frame's post settings; it reads no project
-    // settings through the renderer config.
-    p.add(RenderFeatureRegistration {
-        origin: p.origin(),
-        features: post_component::render_features,
-        configure: |config| config,
-    });
-
-    // Camera captures: publishes each renderer's captures and owns the
-    // textures they draw into.
-    p.add(RenderHostPartRegistration {
-        origin: p.origin(),
-        name: "post.camera_captures",
-        new: || Box::new(CameraCaptureHostPart::default()),
-    });
 
     // ── Level records ───────────────────────────────────────────────────────
 
@@ -60,10 +29,14 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         stale_props: &[],
         retired_fields: &[],
     });
+
+    #[cfg(feature = "gpu")]
+    crate::rendering::build(p);
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "gpu")]
     #[test]
     fn registers_its_feature() {
         let features =

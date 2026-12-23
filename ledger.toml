@@ -100,7 +100,7 @@ status = "verified"
 
 [[schema]]
 type = "PostProcessVolumeSourceRow"
-path = "post_component::PostProcessVolumeSourceRow"
+path = "post_component::rows::PostProcessVolumeSourceRow"
 buffers = ["post_process_volume_sources"]
 clears_on_remove = true
 releases_var_len = false
@@ -114,7 +114,7 @@ status = "verified"
 
 [[schema]]
 type = "CameraPostProcessSourceRow"
-path = "post_component::CameraPostProcessSourceRow"
+path = "post_component::rows::CameraPostProcessSourceRow"
 buffers = ["camera_postprocess_sources"]
 clears_on_remove = true
 releases_var_len = false

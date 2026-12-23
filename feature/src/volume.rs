@@ -376,6 +376,9 @@ fn blend_properties(
         a.local_exposure_detail_strength +=
             (b.local_exposure_detail_strength - a.local_exposure_detail_strength) * t;
     }
+    if PostProcessProperty::contains(mask, PostProcessProperty::EXPOSURE_SKY_WEIGHT) {
+        a.exposure_sky_weight += (b.exposure_sky_weight - a.exposure_sky_weight) * t;
+    }
     a
 }
 

@@ -38,13 +38,12 @@ pub struct PostProcessVolumeComponent {
     pub override_mask_2: u32,
     #[gpu]
     pub override_mask_3: u32,
-    /// `crate::GpuPostProcessUniforms`'s raw bytes (368): the packed derive
+    /// `crate::GpuPostProcessUniforms`'s raw bytes (416): the packed derive
     /// needs `pulsar_scenedb::Pod` per field, which `GpuPostProcessUniforms`
     /// lacks; `bytemuck::cast` between the outer structs only needs equal
     /// size -- see `layout_matches_gpu_abi`.
-    /// The settings' 92 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
-    /// bytes) in the array shapes reflection registers: eleven of eight and one
-    /// of four.
+    /// The settings' 104 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
+    /// bytes) in the array shape reflection registers: thirteen of eight.
     #[gpu]
     pub settings_0: [u32; 8],
     #[gpu]
@@ -68,7 +67,9 @@ pub struct PostProcessVolumeComponent {
     #[gpu]
     pub settings_10: [u32; 8],
     #[gpu]
-    pub settings_11: [u32; 4],
+    pub settings_11: [u32; 8],
+    #[gpu]
+    pub settings_12: [u32; 8],
     /// The lens parameters the volume overrides (`helio_lens_api`'s
     /// `GpuLensVolumeOverrides` as four words).
     #[gpu]
@@ -94,9 +95,8 @@ pub struct CameraPostProcessComponent {
     pub _pad0: u32,
     #[gpu]
     pub _pad1: u32,
-    /// The settings' 92 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
-    /// bytes) in the array shapes reflection registers: eleven of eight and one
-    /// of four.
+    /// The settings' 104 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
+    /// bytes) in the array shape reflection registers: thirteen of eight.
     #[gpu]
     pub settings_0: [u32; 8],
     #[gpu]
@@ -120,7 +120,9 @@ pub struct CameraPostProcessComponent {
     #[gpu]
     pub settings_10: [u32; 8],
     #[gpu]
-    pub settings_11: [u32; 4],
+    pub settings_11: [u32; 8],
+    #[gpu]
+    pub settings_12: [u32; 8],
 }
 
 same_layout!(CameraPostProcessComponent, crate::CameraPostProcessRow, crate::CAMERA_POSTPROCESS, "camera_postprocess"; view_id, enabled, _pad0, _pad1);

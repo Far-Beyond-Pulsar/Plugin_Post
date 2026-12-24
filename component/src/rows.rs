@@ -24,9 +24,8 @@ pub struct PostProcessVolumeSourceRow {
     pub params: [u32; 4],
     #[gpu]
     pub mask: [u32; 4],
-    /// The settings' 92 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
-    /// bytes) in the array shapes reflection registers: eleven of eight and one
-    /// of four.
+    /// The settings' 104 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
+    /// bytes) in the array shape reflection registers: thirteen of eight.
     #[gpu]
     pub settings_0: [u32; 8],
     #[gpu]
@@ -50,7 +49,9 @@ pub struct PostProcessVolumeSourceRow {
     #[gpu]
     pub settings_10: [u32; 8],
     #[gpu]
-    pub settings_11: [u32; 4],
+    pub settings_11: [u32; 8],
+    #[gpu]
+    pub settings_12: [u32; 8],
     /// The volume's lens overrides (`helio_lens_api::GpuLensVolumeOverrides`).
     #[gpu]
     pub lens: [u32; 4],
@@ -65,9 +66,8 @@ pub struct PostProcessVolumeSourceRow {
 pub struct CameraPostProcessSourceRow {
     #[gpu]
     pub header: [u32; 4],
-    /// The settings' 92 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
-    /// bytes) in the array shapes reflection registers: eleven of eight and one
-    /// of four.
+    /// The settings' 104 words (`helio_pass_postprocess::GpuPostProcessUniforms`'s
+    /// bytes) in the array shape reflection registers: thirteen of eight.
     #[gpu]
     pub settings_0: [u32; 8],
     #[gpu]
@@ -91,7 +91,9 @@ pub struct CameraPostProcessSourceRow {
     #[gpu]
     pub settings_10: [u32; 8],
     #[gpu]
-    pub settings_11: [u32; 4],
+    pub settings_11: [u32; 8],
+    #[gpu]
+    pub settings_12: [u32; 8],
 }
 
 /// `bytes`, which must be exactly a `T`, as a `T`.
@@ -205,21 +207,29 @@ pub fn render_features() -> helio_feature_api::FeatureSet {
     helio_feature_api::FeatureSet::new().with(helio_pass_post_volumes::PostVolumesFeature)
 }
 
+// The join reads rows of these sizes.
+const _: () = assert!(
+    size_of::<PostProcessVolumeSourceRow>() as u64 == helio_pass_post_volumes::scene_rows::POST_PROCESS_VOLUME_SOURCE_ROW_BYTES
+);
+const _: () = assert!(
+    size_of::<CameraPostProcessSourceRow>() as u64 == helio_pass_post_volumes::scene_rows::CAMERA_POST_PROCESS_SOURCE_ROW_BYTES
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn rows_have_the_documented_word_counts() {
-        assert_eq!(std::mem::size_of::<PostProcessVolumeSourceRow>(), 108 * 4);
-        assert_eq!(std::mem::size_of::<CameraPostProcessSourceRow>(), 96 * 4);
+        assert_eq!(std::mem::size_of::<PostProcessVolumeSourceRow>(), 120 * 4);
+        assert_eq!(std::mem::size_of::<CameraPostProcessSourceRow>(), 108 * 4);
         assert_eq!(
             std::mem::size_of::<helio_pass_post_volumes::PostProcessVolumeRow>(),
-            112 * 4
+            124 * 4
         );
         assert_eq!(
             std::mem::size_of::<helio_pass_post_volumes::CameraPostProcessRow>(),
-            96 * 4
+            108 * 4
         );
         assert_eq!(
             std::mem::size_of::<PostProcessVolumeSourceRow>() as u64,

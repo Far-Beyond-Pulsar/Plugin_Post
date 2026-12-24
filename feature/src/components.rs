@@ -26,11 +26,11 @@ pub struct PostProcessVolumeRow {
     pub override_mask_1: u32,
     pub override_mask_2: u32,
     pub override_mask_3: u32,
-    /// `helio_pass_postprocess::GpuPostProcessUniforms`'s raw bytes (368):
+    /// `helio_pass_postprocess::GpuPostProcessUniforms`'s raw bytes (416):
     /// the packed derive needs `pulsar_scenedb::Pod` per field, which
     /// `GpuPostProcessUniforms` lacks; `bytemuck::cast` between the outer
     /// structs only needs equal size -- see `layout_matches_gpu_abi`.
-    pub settings: [u32; 92],
+    pub settings: [u32; 104],
     /// The lens parameters this volume overrides: `helio_lens_api`'s
     /// blendable block, `GpuLensVolumeOverrides` as four words (`mask`,
     /// focus distance, vignette strength, chromatic aberration amount).
@@ -46,7 +46,7 @@ unsafe impl pulsar_scenedb::Pod for PostProcessVolumeRow {}
 pub const POST_PROCESS_VOLUMES: helio_core::BufferContract<PostProcessVolumeRow> =
     helio_core::BufferContract::new("post_process_volumes");
 const _: () = assert!(
-    std::mem::size_of::<[u32; 92]>()
+    std::mem::size_of::<[u32; 104]>()
         == std::mem::size_of::<helio_pass_postprocess::GpuPostProcessUniforms>()
 );
 const _: () = assert!(
@@ -133,7 +133,7 @@ pub struct CameraPostProcessRow {
     pub enabled: u32,
     pub _pad0: u32,
     pub _pad1: u32,
-    pub settings: [u32; 92],
+    pub settings: [u32; 104],
 }
 
 // SAFETY: a `#[repr(C)]` bytemuck `Pod` row: no padding bytes, any bit
@@ -164,5 +164,5 @@ impl CameraPostProcessRow {
         bytemuck::cast(self.settings)
     }
 }
-const _: () = assert!(std::mem::size_of::<CameraPostProcessRow>() == 384);
+const _: () = assert!(std::mem::size_of::<CameraPostProcessRow>() == 432);
 const _: () = assert!(std::mem::offset_of!(CameraPostProcessRow, settings) == 16);

@@ -137,10 +137,7 @@ impl CameraCapturePass {
                 },
             ],
         });
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Camera Capture Resolve"),
-            source: wgpu::ShaderSource::Wgsl(RESOLVE_WGSL.into()),
-        });
+        let module = helio_core::shader::module(device, "Camera Capture Resolve", RESOLVE_WGSL);
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Camera Capture Resolve"),
             bind_group_layouts: &[Some(&layout)],

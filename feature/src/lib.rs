@@ -6,8 +6,8 @@
 //! The crate also holds the camera captures ([`capture`]): a second camera's
 //! picture in a texture.
 
-mod components;
 pub mod capture;
+mod components;
 pub mod feature;
 #[cfg(feature = "host-rows")]
 pub mod host_rows;
@@ -16,12 +16,12 @@ pub use scene_rows::PostRowSources;
 pub mod volume;
 mod volume_blend;
 
-pub use components::{
-    CameraPostProcessRow, PostProcessVolumeRow, CAMERA_POSTPROCESS, POST_PROCESS_VOLUMES,
-};
 pub use capture::{
     capture_camera, CameraCapturePass, CaptureFrame, CaptureRequest, CAMERA_CAPTURE_FRAME,
     CAPTURE_NODE, CAPTURE_OUTPUT_FORMAT, CAPTURE_PASS_NAME,
+};
+pub use components::{
+    CameraPostProcessRow, PostProcessVolumeRow, CAMERA_POSTPROCESS, POST_PROCESS_VOLUMES,
 };
 pub use feature::PostVolumesFeature;
 pub use volume::{

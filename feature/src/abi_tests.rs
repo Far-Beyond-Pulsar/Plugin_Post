@@ -224,11 +224,10 @@ fn resolver_matches_the_rust_blender_property_by_property() {
     // property is compared against.
     let reference = resolve_mask(PostProcessProperty::NONE).0;
 
-    // The bytes of local exposure's pad stay reserved: no property may
-    // write them.
+    // A pad's bytes stay reserved: no property may write them.
     use std::mem::offset_of as off;
-    let reserved = [off!(GpuPostProcessUniforms, pad_local_exposure)
-        ..off!(GpuPostProcessUniforms, pad_local_exposure) + 4];
+    let reserved =
+        [off!(GpuPostProcessUniforms, pad_bw_ca)..off!(GpuPostProcessUniforms, pad_bw_ca) + 4];
     for property in 0..PostProcessProperty::COUNT {
         // The fog and optics blocks' retired numbers override nothing.
         if PostProcessProperty::RETIRED
@@ -254,7 +253,7 @@ fn resolver_matches_the_rust_blender_property_by_property() {
 
     // Named properties land on their fields: only those bytes change.
     use std::mem::{offset_of, size_of};
-    let fields: [(usize, usize, usize); 8] = [
+    let fields: [(usize, usize, usize); 21] = [
         (
             PostProcessProperty::BLOOM_TINT,
             offset_of!(GpuPostProcessUniforms, bloom_tint),
@@ -281,6 +280,31 @@ fn resolver_matches_the_rust_blender_property_by_property() {
             4,
         ),
         (
+            PostProcessProperty::EXPOSURE_SKY_WEIGHT,
+            offset_of!(GpuPostProcessUniforms, exposure_sky_weight),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_SLOPE,
+            offset_of!(GpuPostProcessUniforms, film_slope),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_TOE,
+            offset_of!(GpuPostProcessUniforms, film_toe),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_SHOULDER,
+            offset_of!(GpuPostProcessUniforms, film_shoulder),
+            4,
+        ),
+        (
+            PostProcessProperty::FILM_WHITE_CLIP,
+            offset_of!(GpuPostProcessUniforms, film_white_clip),
+            4,
+        ),
+        (
             PostProcessProperty::LOCAL_EXPOSURE_HIGHLIGHT_CONTRAST,
             offset_of!(GpuPostProcessUniforms, local_exposure_highlight_contrast),
             4,
@@ -295,6 +319,46 @@ fn resolver_matches_the_rust_blender_property_by_property() {
             offset_of!(GpuPostProcessUniforms, local_exposure_detail_strength),
             4,
         ),
+        (
+            PostProcessProperty::VIGNETTE_MODEL,
+            offset_of!(GpuPostProcessUniforms, vignette_model),
+            4,
+        ),
+        (
+            PostProcessProperty::VIGNETTE_NATURAL_STRENGTH,
+            offset_of!(GpuPostProcessUniforms, vignette_natural_strength),
+            4,
+        ),
+        (
+            PostProcessProperty::BLOOM_MODE,
+            offset_of!(GpuPostProcessUniforms, bloom_mode),
+            4,
+        ),
+        (
+            PostProcessProperty::SHADOWS_GAIN,
+            offset_of!(GpuPostProcessUniforms, shadows_gain),
+            12,
+        ),
+        (
+            PostProcessProperty::MIDTONES_GAIN,
+            offset_of!(GpuPostProcessUniforms, midtones_gain),
+            12,
+        ),
+        (
+            PostProcessProperty::HIGHLIGHTS_GAIN,
+            offset_of!(GpuPostProcessUniforms, highlights_gain),
+            12,
+        ),
+        (
+            PostProcessProperty::LOCAL_EXPOSURE_PIVOT,
+            offset_of!(GpuPostProcessUniforms, local_exposure_pivot),
+            4,
+        ),
+        (
+            PostProcessProperty::GRAIN_SCALES_WITH_HEIGHT,
+            offset_of!(GpuPostProcessUniforms, grain_scales_with_height),
+            4,
+        ),
     ];
     for (property, offset, len) in fields {
         let (gpu, _) = resolve(property);
@@ -305,7 +369,7 @@ fn resolver_matches_the_rust_blender_property_by_property() {
             offset + len
         );
     }
-    assert_eq!(size_of::<GpuPostProcessUniforms>(), 368);
+    assert_eq!(size_of::<GpuPostProcessUniforms>(), 416);
     assert_eq!(offset_of!(GpuPostProcessUniforms, hdr_output_mode), 272);
     assert_eq!(
         offset_of!(GpuPostProcessUniforms, local_exposure_highlight_contrast),

@@ -179,6 +179,7 @@ impl PostProcessSettingsProps {
                 TonemapOperator::Agx => HelioTonemapOperator::Agx,
                 TonemapOperator::AgxPunchy => HelioTonemapOperator::AgxPunchy,
                 TonemapOperator::FilmAdjustable => HelioTonemapOperator::FilmAdjustable,
+                TonemapOperator::FilmWideGamut => HelioTonemapOperator::FilmWideGamut,
             },
             tonemap_exposure: self.tonemap_exposure,
             tonemap_white_point: self.tonemap_white_point,

@@ -37,6 +37,10 @@ pub enum TonemapOperator {
     /// A film curve whose steepness, dark end and bright end are set by the
     /// Film settings below. Middle grey stays middle grey.
     FilmAdjustable,
+    /// The Film Adjustable curve applied in a wide colour gamut, after white
+    /// balance and colour grading: shade and saturated colours keep their hue
+    /// instead of turning purer as they darken.
+    FilmWideGamut,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
@@ -301,19 +305,19 @@ pub struct PostProcessSettingsProps {
     pub tonemap_exposure: f32,
     #[property(min = 0.0, max = 20.0, step = 0.05, category = "Tonemap")]
     pub tonemap_white_point: f32,
-    /// Film Adjustable only: how steep the middle of the curve is. Higher
+    /// Film Adjustable and Film Wide Gamut only: how steep the middle of the curve is. Higher
     /// means more contrast.
     #[property(min = 0.4, max = 1.5, step = 0.01, category = "Tonemap")]
     pub film_slope: f32,
-    /// Film Adjustable only: how much of the range the dark end takes. Higher
+    /// Film Adjustable and Film Wide Gamut only: how much of the range the dark end takes. Higher
     /// means deeper shadows.
     #[property(min = 0.0, max = 0.8, step = 0.01, category = "Tonemap")]
     pub film_toe: f32,
-    /// Film Adjustable only: how much of the range the bright end takes to
+    /// Film Adjustable and Film Wide Gamut only: how much of the range the bright end takes to
     /// roll off. Higher means softer highlights.
     #[property(min = 0.0, max = 0.9, step = 0.01, category = "Tonemap")]
     pub film_shoulder: f32,
-    /// Film Adjustable only: how early the brightest parts reach full white.
+    /// Film Adjustable and Film Wide Gamut only: how early the brightest parts reach full white.
     /// Higher means sooner.
     #[property(min = 0.0, max = 0.2, step = 0.01, category = "Tonemap")]
     pub film_white_clip: f32,

@@ -5,7 +5,7 @@
 use helio_feature_api::{pass_node, Feature, FeatureRegistrar};
 use helio_frame_api::{FrameNode, Slot};
 
-use crate::{CameraCapturePass, PostProcessVolumeBlendPass};
+use crate::{CameraCapturePass, CapturePorts, PostProcessVolumeBlendPass, VolumeBlendPorts};
 
 /// Post-process volumes ([`crate`]).
 pub struct PostVolumesFeature;
@@ -32,6 +32,7 @@ impl Feature for PostVolumesFeature {
                     Ok(())
                 },
             )
+            .with_ports::<VolumeBlendPorts>()
             .in_slot(Slot::Media, -10),
         );
         // Camera captures ([`crate::capture`]): after the frame, so the views it
@@ -49,6 +50,7 @@ impl Feature for PostVolumesFeature {
                     Ok(())
                 },
             )
+            .with_ports::<CapturePorts>()
             .once_per_frame()
             .in_slot(Slot::Display, 0),
         );

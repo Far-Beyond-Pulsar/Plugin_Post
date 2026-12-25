@@ -1,8 +1,13 @@
 //! Pass-owned SceneDB settings resolution, including empty scenes.
-use helio_core::graph::ResourceBuilder;
-use helio_core::{PassContext, PrepareContext, RenderPass, ResourceKey, Result as HelioResult};
-use helio_pass_postprocess::{AUTO_EXPOSURE_MAYBE_ACTIVE, BLOOM_MAYBE_ACTIVE, POST_SETTINGS};
-use pulsar_scenedb::gpu::BufferKey;
+use helio_core::graph::ports::{Buffer, Io, Opt, Port, PortDecl, Ports, Value};
+use helio_core::{
+    PassContext, PassIo, PortReads, PrepareContext, RenderPass,
+    Result as HelioResult,
+};
+use helio_pass_postprocess::{
+    PostProcessSettings, AUTO_EXPOSURE_MAYBE_ACTIVE, BLOOM_MAYBE_ACTIVE, POST_BASELINE,
+    POST_SETTINGS,
+};
 use wgpu::util::DeviceExt;
 
 /// The resolver's shader (`cs_volume_blend`): the volume blend with the
@@ -20,7 +25,35 @@ pub fn shader(device: &wgpu::Device) -> wgpu::ShaderModule {
     )
 }
 
+/// The blend's ports.
+#[derive(Clone, Copy)]
+pub struct VolumeBlendPorts {
+    cameras: Port<Buffer>,
+    volumes: Port<Buffer>,
+    baseline: Opt<Value<PostProcessSettings>>,
+    settings: Port<Buffer>,
+    lens_overrides: Port<Buffer>,
+    bloom: Port<Value<bool>>,
+    auto_exposure: Port<Value<bool>>,
+}
+
+impl Ports for VolumeBlendPorts {
+    fn declare(io: &mut Io) -> Self {
+        Self {
+            cameras: io.scene(crate::CAMERA_POSTPROCESS),
+            volumes: io.scene(crate::POST_PROCESS_VOLUMES),
+            baseline: io.payload(POST_BASELINE),
+            settings: io.publish("post_settings", POST_SETTINGS),
+            lens_overrides: io.publish("lens_overrides", helio_lens_api::LENS_OVERRIDES),
+            bloom: io.publish("bloom_maybe_active", BLOOM_MAYBE_ACTIVE),
+            auto_exposure: io.publish("auto_exposure_maybe_active", AUTO_EXPOSURE_MAYBE_ACTIVE),
+        }
+    }
+}
+
 pub struct PostProcessVolumeBlendPass {
+    decls: Vec<PortDecl>,
+    io: VolumeBlendPorts,
     pipeline: wgpu::ComputePipeline,
     bgl: wgpu::BindGroupLayout,
     defaults: wgpu::Buffer,
@@ -31,13 +64,11 @@ pub struct PostProcessVolumeBlendPass {
     /// The volumes' blended lens overrides, published as
     /// [`helio_lens_api::LENS_OVERRIDES`].
     lens_overrides: wgpu::Buffer,
-    fallback_pp_volumes: wgpu::Buffer,
-    fallback_cameras: wgpu::Buffer,
     bind_group: Option<wgpu::BindGroup>,
     bind_group_key: Option<[wgpu::Buffer; 3]>,
-    /// Published as `"bloom_maybe_active"`; see [`BLOOM_MAYBE_ACTIVE`].
+    /// Published as `bloom_maybe_active`; see [`BLOOM_MAYBE_ACTIVE`].
     bloom: SettingActivity,
-    /// Published as `"auto_exposure_maybe_active"`; see
+    /// Published as `auto_exposure_maybe_active`; see
     /// [`AUTO_EXPOSURE_MAYBE_ACTIVE`].
     auto_exposure: SettingActivity,
 }
@@ -224,7 +255,10 @@ impl PostProcessVolumeBlendPass {
             })
         };
         let size = std::mem::size_of::<helio_pass_postprocess::GpuPostProcessUniforms>() as u64;
+        let (decls, io) = VolumeBlendPorts::declared(Vec::new());
         Self {
+            decls,
+            io,
             pipeline,
             bgl,
             defaults,
@@ -245,16 +279,6 @@ impl PostProcessVolumeBlendPass {
                 "PostProcess Lens Overrides",
                 std::mem::size_of::<helio_lens_api::GpuLensOverrides>() as u64,
                 wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-            ),
-            fallback_pp_volumes: buffer(
-                "PostProcess Empty Volumes",
-                std::mem::size_of::<crate::GpuPostProcessVolume>() as u64,
-                wgpu::BufferUsages::STORAGE,
-            ),
-            fallback_cameras: buffer(
-                "PostProcess Empty Cameras",
-                std::mem::size_of::<crate::CameraPostProcessRow>() as u64,
-                wgpu::BufferUsages::STORAGE,
             ),
             bind_group: None,
             bind_group_key: None,
@@ -296,57 +320,32 @@ impl PostProcessVolumeBlendPass {
     }
 }
 impl RenderPass for PostProcessVolumeBlendPass {
-    fn scene_buffers(&self) -> &'static [&'static str] {
-        &["camera_postprocess", "post_process_volumes"]
+    fn ports(&self) -> &[PortDecl] {
+        &self.decls
     }
 
     fn name(&self) -> &'static str {
         "PostProcessVolumeBlendPass"
     }
-    fn declare_resources(&self, builder: &mut ResourceBuilder) {
-        builder.write_buffer(POST_SETTINGS);
-        builder.write_buffer(helio_lens_api::LENS_OVERRIDES);
-    }
-    fn writes(&self) -> &'static [&'static str] {
-        &[POST_SETTINGS, helio_lens_api::LENS_OVERRIDES]
-    }
-    fn render_pass_descriptor<'a>(
-        &'a self,
-        _: &'a wgpu::TextureView,
-        _: &'a wgpu::TextureView,
-        _: &'a helio_core::ResourceRegistry<'a>,
-    ) -> Option<wgpu::RenderPassDescriptor<'a>> {
-        None
-    }
     fn prepare(&mut self, ctx: &PrepareContext) -> HelioResult<()> {
         // The host's baseline, when it publishes one, is what the volumes
         // and camera rows blend over.
-        if let Some(baseline) = ctx
-            .scene_buffers
-            .payload(&helio_pass_postprocess::POST_BASELINE)
-        {
+        if let Some(baseline) = ctx.try_value(self.io.baseline) {
             let gpu = baseline.to_gpu();
             if bytemuck::bytes_of(&gpu) != bytemuck::bytes_of(&self.default_settings.to_gpu()) {
                 self.set_defaults(ctx.queue, &baseline);
             }
         }
-        let cameras = ctx.scene_buffers.get(BufferKey::of("camera_postprocess"));
-        let volumes = ctx.scene_buffers.get(BufferKey::of("post_process_volumes"));
-        self.bloom.update(ctx, cameras, volumes);
-        self.auto_exposure.update(ctx, cameras, volumes);
+        let cameras = ctx.rows(self.io.cameras);
+        let volumes = ctx.rows(self.io.volumes);
+        self.bloom.update(ctx, cameras.as_ref(), volumes.as_ref());
+        self.auto_exposure
+            .update(ctx, cameras.as_ref(), volumes.as_ref());
         Ok(())
     }
     fn execute(&mut self, ctx: &mut PassContext) -> HelioResult<()> {
-        let volumes = ctx
-            .scene_buffers
-            .get(BufferKey::of("post_process_volumes"))
-            .map(|h| &h.buffer)
-            .unwrap_or(&self.fallback_pp_volumes);
-        let cameras = ctx
-            .scene_buffers
-            .get(BufferKey::of("camera_postprocess"))
-            .map(|h| &h.buffer)
-            .unwrap_or(&self.fallback_cameras);
+        let volumes = ctx.buffer(self.io.volumes);
+        let cameras = ctx.buffer(self.io.cameras);
         let key = [ctx.camera.clone(), volumes.clone(), cameras.clone()];
         if self.bind_group_key.as_ref() != Some(&key) {
             self.bind_group = Some(ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -400,26 +399,11 @@ impl RenderPass for PostProcessVolumeBlendPass {
         );
         Ok(())
     }
-    fn publish<'a>(&self, frame: &mut helio_core::ResourceRegistry<'a>) {
-        let buffer: &'a wgpu::Buffer = unsafe { std::mem::transmute(&self.resolved) };
-        frame.write(ResourceKey::new(POST_SETTINGS), buffer, self.name());
-        // SAFETY: as for `resolved`.
-        let lens: &'a wgpu::Buffer = unsafe { std::mem::transmute(&self.lens_overrides) };
-        frame.write(
-            ResourceKey::new(helio_lens_api::LENS_OVERRIDES),
-            lens,
-            self.name(),
-        );
-        frame.write(
-            ResourceKey::new(BLOOM_MAYBE_ACTIVE),
-            self.bloom.maybe_active,
-            self.name(),
-        );
-        frame.write(
-            ResourceKey::new(AUTO_EXPOSURE_MAYBE_ACTIVE),
-            self.auto_exposure.maybe_active,
-            self.name(),
-        );
+    fn publish(&self, ports: &mut PassIo<'_>) {
+        ports.publish_buffer(self.io.settings, &self.resolved);
+        ports.publish_buffer(self.io.lens_overrides, &self.lens_overrides);
+        ports.publish(self.io.bloom, self.bloom.maybe_active);
+        ports.publish(self.io.auto_exposure, self.auto_exposure.maybe_active);
     }
 }
 

@@ -9,19 +9,15 @@ at `plugins/vendor/post`.
 
 ## What it owns
 
-Every object kind is a plugin. A plugin owns its SceneDB components (their
-data and scriptable methods; the editor calls the same methods scripts do),
-the contracts other kinds read (its `api` crate: graph keys, row ABIs, WGSL
-snippets), the Helio feature that renders it (passes, scene derivations,
-settings), its file formats and its editor UI. Helio knows no object kind,
-and other kinds meet this one only through frame contracts, extension points,
-draw phases and api crates.
+The plugin brings everything about its kind: its data and methods, the contracts other plugins read, how it is
+drawn, its settings and its editor UI. The engine and Helio do not know it by name.
+[How Pulsar fits together](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/ARCHITECTURE.md) explains this on one page.
 
 | Crate | Path | What |
 |---|---|---|
 | `post_plugin` | `./` (`src/`) | The plugin's root crate: the one place it registers everything it contributes (`src/runtime.rs`; `src/editor.rs` with the `editor` feature). Its integration tests are in `tests/`. |
-| `post_component` | `component/` | Post-process volumes (pulsar.post): the post-process volume and camera baseline components, their rows, their row join and the plugin's Helio feature set (the volume blend) |
-| `post_editor` | `editor/` | Post-Process Volumes (pulsar.post): the editor crate -- the environment mixer's post-process volume entry |
+| `post_component` | `component/` | The post-process volume and camera baseline components, their rows, their row join and the plugin's Helio feature set (the volume blend) |
+| `post_editor` | `editor/` | The editor crate: the environment mixer's post-process volume entry |
 | `post-examples` | `examples/` | The post plugin's standalone hosts on Helio: the cathedral post-process volume showcase |
 | `helio-pass-post-volumes` | `feature/` | Post-process volumes as a Helio feature: the camera and volume rows and the pass that blends them into the frame's post settings, which the tone map reads. |
 
@@ -34,8 +30,8 @@ draw phases and api crates.
   draws without it.
 - **Reads other kinds through**: `helio-lens-api` (the lens overrides a volume blends; optional, without the lens
   plugin nothing reads them).
-- **Its standalone hosts also compose**: `helio-pass-volumetric-fog` (fog); `helio-pass-gi` (gi); `helio-light-api, helio-light-host` (lights); `helio-mats` (materials); `helio-mesh-api, helio-mesh-host, helio-pass-forward-lit` (meshes); `helio-pass-sky` (sky) (demos and GPU tests
-  draw a whole scene; the plugin itself does not depend on these).
+- **Its examples and GPU tests** draw whole scenes, so they also use the plugins for lights, meshes, materials, bake, GI, sky and fog.
+  The plugin itself does not need them.
 
 ## Building and testing
 

@@ -26,11 +26,12 @@ rather than copying rules here.
 | [Helio `docs/architecture/layered-rewrite.md`](https://github.com/Far-Beyond-Pulsar/Helio/blob/main/docs/architecture/layered-rewrite.md) | Layers, rules, buffer contracts, extension points |
 | Pulsar-Native `AGENTS.md`, `.agents/PLUGIN_SYSTEM.md`, `.agents/CRATES.md` | Plugin descriptors, the installed set, submodule pins |
 
-## Key commands (from the Pulsar-Native root)
+## Checks
+
+The check and test commands are in `README.md`, "Building and testing". Before a pull request also run, from the
+Pulsar-Native root:
 
 ```
-cargo check -p post_component -p post_plugin -p post-examples -p helio-pass-post-volumes --tests
-cargo test -p post_component -p helio-pass-post-volumes
 cargo test -p one_owner          every concept has one owner (scans this plugin)
 cargo test -p installed_plugins  the installed set and absent plugins
 ```

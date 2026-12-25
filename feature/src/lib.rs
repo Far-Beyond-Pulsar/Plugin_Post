@@ -17,8 +17,8 @@ pub mod volume;
 mod volume_blend;
 
 pub use capture::{
-    capture_camera, CameraCapturePass, CaptureFrame, CaptureRequest, CAMERA_CAPTURE_FRAME,
-    CapturePorts, CAPTURE_NODE, CAPTURE_OUTPUT_FORMAT, CAPTURE_PASS_NAME,
+    capture_camera, CameraCapturePass, CaptureFrame, CapturePorts, CaptureRequest,
+    CAMERA_CAPTURE_FRAME, CAPTURE_NODE, CAPTURE_OUTPUT_FORMAT, CAPTURE_PASS_NAME,
 };
 pub use components::{
     CameraPostProcessRow, PostProcessVolumeRow, CAMERA_POSTPROCESS, POST_PROCESS_VOLUMES,
@@ -28,7 +28,9 @@ pub use volume::{
     volume_weight, GpuPostProcessVolume, PostProcessBlender, PostProcessVolumeDescriptor,
     MAX_PP_VOLUMES,
 };
-pub use volume_blend::{shader as volume_blend_shader, PostProcessVolumeBlendPass, VolumeBlendPorts};
+pub use volume_blend::{
+    shader as volume_blend_shader, PostProcessVolumeBlendPass, VolumeBlendPorts,
+};
 
 #[cfg(test)]
 mod abi_tests;

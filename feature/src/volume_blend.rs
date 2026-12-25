@@ -1,8 +1,7 @@
 //! Pass-owned SceneDB settings resolution, including empty scenes.
 use helio_core::graph::ports::{Buffer, Io, Opt, Port, PortDecl, Ports, Value};
 use helio_core::{
-    PassContext, PassIo, PortReads, PrepareContext, RenderPass,
-    Result as HelioResult,
+    PassContext, PassIo, PortReads, PrepareContext, RenderPass, Result as HelioResult,
 };
 use helio_pass_postprocess::{
     PostProcessSettings, AUTO_EXPOSURE_MAYBE_ACTIVE, BLOOM_MAYBE_ACTIVE, POST_BASELINE,

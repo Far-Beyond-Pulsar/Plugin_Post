@@ -88,8 +88,8 @@ impl SettingActivity {
     fn new(defaults: bool, camera_row: fn(&[u8]) -> bool, volume_row: fn(&[u8]) -> bool) -> Self {
         Self {
             defaults,
-            camera: helio_core::SceneBufferLiveness::with_row_predicate(camera_row),
-            volume: helio_core::SceneBufferLiveness::with_row_predicate(volume_row),
+            camera: helio_core::SceneBufferLiveness::with_row_predicate(camera_row).current_only(),
+            volume: helio_core::SceneBufferLiveness::with_row_predicate(volume_row).current_only(),
             maybe_active: true,
         }
     }

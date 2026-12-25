@@ -1,0 +1,20 @@
+# post plugin translations - ja
+
+# Property categories (keyed by the English text)
+"Advanced Color Grading": "高度なカラーグレーディング"
+"Blend Weights": "ブレンドウェイト"
+"Bloom": "ブルーム"
+"Camera": "カメラ"
+"Capture": "キャプチャ"
+"Color Grading": "カラーグレーディング"
+"Exposure": "露出"
+"Film Grain": "フィルムグレイン"
+"HDR Output": "HDR出力"
+"Lens": "レンズ"
+"Local Exposure": "ローカル露出"
+"Motion Blur": "モーションブラー"
+"Overrides": "オーバーライド"
+"Tonemap": "トーンマップ"
+"Vignette": "ビネット"
+"Volume": "ボリューム"
+"White Balance": "ホワイトバランス"

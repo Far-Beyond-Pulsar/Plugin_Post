@@ -1,0 +1,20 @@
+# post plugin translations - pt-BR
+
+# Property categories (keyed by the English text)
+"Advanced Color Grading": "Correção de cor avançada"
+"Blend Weights": "Pesos de mistura"
+"Bloom": "Bloom"
+"Camera": "Câmera"
+"Capture": "Captura"
+"Color Grading": "Correção de cor"
+"Exposure": "Exposição"
+"Film Grain": "Granulação de filme"
+"HDR Output": "Saída HDR"
+"Lens": "Lente"
+"Local Exposure": "Exposição local"
+"Motion Blur": "Desfoque de movimento"
+"Overrides": "Substituições"
+"Tonemap": "Mapeamento de tons"
+"Vignette": "Vinheta"
+"Volume": "Volume"
+"White Balance": "Balanço de branco"

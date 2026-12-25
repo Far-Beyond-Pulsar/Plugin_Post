@@ -1,0 +1,20 @@
+# post plugin translations - zh-CN
+
+# Property categories (keyed by the English text)
+"Advanced Color Grading": "高级调色"
+"Blend Weights": "混合权重"
+"Bloom": "泛光"
+"Camera": "摄像机"
+"Capture": "捕获"
+"Color Grading": "调色"
+"Exposure": "曝光"
+"Film Grain": "胶片颗粒"
+"HDR Output": "HDR 输出"
+"Lens": "镜头"
+"Local Exposure": "局部曝光"
+"Motion Blur": "运动模糊"
+"Overrides": "覆盖项"
+"Tonemap": "色调映射"
+"Vignette": "暗角"
+"Volume": "体积"
+"White Balance": "白平衡"

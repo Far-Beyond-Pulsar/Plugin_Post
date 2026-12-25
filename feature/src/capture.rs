@@ -16,9 +16,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use glam::{DVec3, Mat4, Quat};
+use helio_core::graph::ports::{Io, Opt, PortDecl, Ports, Value};
 use helio_core::{
-    GpuCameraUniforms, PassContext, PrepareContext, RenderPass, Result as HelioResult, ViewContext,
-    ViewRequest,
+    GpuCameraUniforms, PassContext, PortReads, PrepareContext, RenderPass, Result as HelioResult,
+    ViewContext, ViewRequest,
 };
 
 /// The graph node's kind.
@@ -93,8 +94,23 @@ pub fn capture_camera(
     camera
 }
 
+/// The capture pass's ports: the frame's captures, from the host.
+#[derive(Clone, Copy)]
+pub struct CapturePorts {
+    frame: Opt<Value<CaptureFrame>>,
+}
+
+impl Ports for CapturePorts {
+    fn declare(io: &mut Io) -> Self {
+        Self {
+            frame: io.payload(CAMERA_CAPTURE_FRAME),
+        }
+    }
+}
+
 struct Targets {
     size: [u32; 2],
+    hdr: wgpu::Texture,
     hdr_view: wgpu::TextureView,
     depth: wgpu::Texture,
     depth_view: wgpu::TextureView,
@@ -104,6 +120,8 @@ struct Targets {
 
 /// See the module doc.
 pub struct CameraCapturePass {
+    decls: Vec<PortDecl>,
+    io: CapturePorts,
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     targets: HashMap<u64, Targets>,
@@ -168,7 +186,10 @@ impl CameraCapturePass {
             multiview_mask: None,
             cache: None,
         });
+        let (decls, io) = CapturePorts::declared(Vec::new());
         Self {
+            decls,
+            io,
             pipeline,
             layout,
             targets: HashMap::new(),
@@ -231,6 +252,7 @@ impl CameraCapturePass {
         });
         Targets {
             size,
+            hdr,
             hdr_view,
             depth,
             depth_view,
@@ -241,12 +263,16 @@ impl CameraCapturePass {
 }
 
 impl RenderPass for CameraCapturePass {
+    fn ports(&self) -> &[PortDecl] {
+        &self.decls
+    }
+
     fn name(&self) -> &'static str {
         CAPTURE_PASS_NAME
     }
 
     fn prepare(&mut self, ctx: &PrepareContext) -> HelioResult<()> {
-        self.frame = ctx.scene_buffers.payload(&CAMERA_CAPTURE_FRAME);
+        self.frame = ctx.try_value(self.io.frame);
         // A capture that left the frame frees its targets.
         if !self.targets.is_empty() {
             let frame = self.frame.as_deref();
@@ -303,7 +329,11 @@ impl RenderPass for CameraCapturePass {
                 target: &targets.hdr_view,
                 depth: &targets.depth_view,
                 depth_texture: &targets.depth,
-                seeds: &[(helio_frame_api::color::SCENE_COLOR, &targets.hdr_view)],
+                seeds: &[(
+                    helio_frame_api::color::SCENE_COLOR,
+                    &targets.hdr,
+                    &targets.hdr_view,
+                )],
             })?;
             if !rendered {
                 continue;

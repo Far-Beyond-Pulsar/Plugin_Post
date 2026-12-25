@@ -7,11 +7,13 @@ name = "Post-Process Volumes"
 description = "Post-process volumes, camera baselines and camera captures: their components, rows and renderer feature (the volume blend; cameras that draw into textures)"
 enabled_by_default = true
 provides = [
+  { id = "pulsar.post.classes", kind = "class", members = ["PostProcessVolumeComponent", "CameraPostProcessComponent", "CameraCaptureComponent"], version = 1 },
   { id = "pulsar.post.rows", kind = "buffer", members = ["post_process_volumes", "camera_postprocess"] },
 ]
 # Optional: volumes blend the lens's overrides; without the lens nothing reads them.
 requires = [
   { id = "pulsar.lens.api", optional = true },
+  { id = "pulsar.lens.classes", optional = true },
 ]
 
 # The plugin's root crate (the package in this directory): the one place it

@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use engine_backend::subsystems::render::helio_renderer::{pipelines, render_features};
 use helio::{DebugDrawState, PassBuildContext, RendererConfig};
-use helio_graph_asset::{validate, GraphAsset, NodeInstance};
+use helio_graph_asset::{GraphAsset, NodeInstance, validate};
 use pulsar_scenedb::gpu::{EngineGpuContext, GpuMirrorHandle, SceneGpuConfig, SceneGpuStore};
 
 const PLUGIN: &str = "pulsar.post";
@@ -200,7 +200,9 @@ fn a_disabled_plugin_has_no_nodes_and_a_graph_naming_them_says_so() {
         .nodes
         .retain(|n| !NODES.iter().any(|(kind, _, _)| n.kind == *kind));
     for (i, (kind, _, _)) in NODES.iter().enumerate() {
-        asset.nodes.push(NodeInstance::new(format!("plugin_node_{i}"), *kind));
+        asset
+            .nodes
+            .push(NodeInstance::new(format!("plugin_node_{i}"), *kind));
     }
 
     pulsar_plugins::activate(&pulsar_plugins::resolve(

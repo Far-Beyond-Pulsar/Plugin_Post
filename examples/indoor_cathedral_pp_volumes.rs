@@ -741,8 +741,7 @@ impl ApplicationHandler for App {
             } => {
                 state.debug_overlay_enabled = !state.debug_overlay_enabled;
                 if let Ok(mut renderer) = state.renderer.lock() {
-                    if let Some(overlay) =
-                        renderer.offered(helio_pass_debug_overlay::DEBUG_OVERLAY)
+                    if let Some(overlay) = renderer.offered(helio_pass_debug_overlay::DEBUG_OVERLAY)
                     {
                         overlay.0.lock().unwrap().enabled = state.debug_overlay_enabled;
                     }

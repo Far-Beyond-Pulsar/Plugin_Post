@@ -44,6 +44,7 @@ fn resolver_matches_the_rust_blender_property_by_property() {
             entry(16, storage(false)),
             entry(17, storage(false)),
             entry(20, storage(true)),
+            entry(21, wgpu::BufferBindingType::Uniform),
         ],
     });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -95,6 +96,7 @@ fn resolver_matches_the_rust_blender_property_by_property() {
         &[0u8; std::mem::size_of::<CameraPostProcessRow>()],
         wgpu::BufferUsages::STORAGE,
     );
+    let selected_camera = buffer("selected camera", &[0u8; 16], wgpu::BufferUsages::UNIFORM);
     let output = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("output"),
         size,
@@ -156,6 +158,10 @@ fn resolver_matches_the_rust_blender_property_by_property() {
                 wgpu::BindGroupEntry {
                     binding: 20,
                     resource: camera_rows.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 21,
+                    resource: selected_camera.as_entire_binding(),
                 },
             ],
         });

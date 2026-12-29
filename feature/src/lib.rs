@@ -29,7 +29,8 @@ pub use volume::{
     MAX_PP_VOLUMES,
 };
 pub use volume_blend::{
-    shader as volume_blend_shader, PostProcessVolumeBlendPass, VolumeBlendPorts,
+    shader as volume_blend_shader, PostProcessVolumeBlendPass, SelectedRow, VolumeBlendPorts,
+    SELECTED_CAMERA_POSTPROCESS,
 };
 
 #[cfg(test)]

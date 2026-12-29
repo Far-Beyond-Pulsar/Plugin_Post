@@ -118,6 +118,24 @@ impl PostProcessVolumeSourceRow {
     }
 }
 
+pub use helio_pass_post_volumes::{SELECTED_CAMERA_POSTPROCESS, SelectedRow};
+
+/// The `camera_postprocess` row of the enabled post-process baseline on
+/// `object` (a view's camera), which the volume blend takes before its
+/// `view_id` match; `None` where the object has none.
+pub fn camera_post_process_selected_row(
+    world: &pulsar_scenedb::World,
+    object: pulsar_scenedb::Entity,
+) -> Option<u32> {
+    pulsar_scene_model::attachments::enabled_components_of::<CameraPostProcessComponent>(
+        world, object,
+    )
+    .into_iter()
+    .filter(|(_, camera)| camera.enabled)
+    .map(|(instance, _)| instance.index())
+    .min()
+}
+
 impl CameraPostProcessSourceRow {
     pub fn of(camera: &CameraPostProcessComponent) -> Self {
         let mut row = helio_pass_post_volumes::CameraPostProcessRow::new(

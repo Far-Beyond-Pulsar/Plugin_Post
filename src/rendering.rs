@@ -2,8 +2,8 @@
 //! dedicated server is built without it.
 
 use engine_backend::scene::SceneRowsRegistration;
-use engine_backend::subsystems::render::RenderFeatureRegistration;
 use engine_backend::subsystems::render::helio_renderer::RenderHostPartRegistration;
+use engine_backend::subsystems::render::{RenderFeatureRegistration, ViewSelectionRegistration};
 use post_component::capture_host::CameraCaptureHostPart;
 
 pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
@@ -22,6 +22,26 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         origin: p.origin(),
         features: post_component::render_features,
         configure: |config| config,
+    });
+
+    // The blend takes the baseline on the view's camera before any other.
+    p.add(ViewSelectionRegistration {
+        origin: p.origin(),
+        name: "post.camera_selection",
+        publish: |world, view, payloads| {
+            let row = view
+                .object
+                .and_then(|object| post_component::camera_post_process_selected_row(world, object));
+            if let Some(row) = row {
+                payloads.insert(
+                    &post_component::SELECTED_CAMERA_POSTPROCESS,
+                    std::sync::Arc::new(post_component::SelectedRow {
+                        view_id: view.view_id,
+                        row,
+                    }),
+                );
+            }
+        },
     });
 
     // Camera captures: publishes each renderer's captures and owns the

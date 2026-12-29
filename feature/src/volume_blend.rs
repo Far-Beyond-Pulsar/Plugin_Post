@@ -3,6 +3,7 @@ use helio_core::graph::ports::{Buffer, Io, Opt, Port, PortDecl, Ports, Value};
 use helio_core::{
     PassContext, PassIo, PortReads, PrepareContext, RenderPass, Result as HelioResult,
 };
+pub use helio_frame_api::view::SelectedRow;
 use helio_pass_postprocess::{
     PostProcessSettings, AUTO_EXPOSURE_MAYBE_ACTIVE, BLOOM_MAYBE_ACTIVE, POST_BASELINE,
     POST_SETTINGS,
@@ -24,6 +25,11 @@ pub fn shader(device: &wgpu::Device) -> wgpu::ShaderModule {
     )
 }
 
+/// The camera post-process row of the camera a view looks through, when its
+/// object has one: taken before the view id match.
+pub const SELECTED_CAMERA_POSTPROCESS: helio_core::PayloadContract<SelectedRow> =
+    helio_core::PayloadContract::new("camera_postprocess_selected_row");
+
 /// The blend's ports.
 #[derive(Clone, Copy)]
 pub struct VolumeBlendPorts {
@@ -34,6 +40,7 @@ pub struct VolumeBlendPorts {
     lens_overrides: Port<Buffer>,
     bloom: Port<Value<bool>>,
     auto_exposure: Port<Value<bool>>,
+    selected: Opt<Value<SelectedRow>>,
 }
 
 impl Ports for VolumeBlendPorts {
@@ -46,6 +53,7 @@ impl Ports for VolumeBlendPorts {
             lens_overrides: io.publish("lens_overrides", helio_lens_api::LENS_OVERRIDES),
             bloom: io.publish("bloom_maybe_active", BLOOM_MAYBE_ACTIVE),
             auto_exposure: io.publish("auto_exposure_maybe_active", AUTO_EXPOSURE_MAYBE_ACTIVE),
+            selected: io.payload(SELECTED_CAMERA_POSTPROCESS),
         }
     }
 }
@@ -63,6 +71,9 @@ pub struct PostProcessVolumeBlendPass {
     /// The volumes' blended lens overrides, published as
     /// [`helio_lens_api::LENS_OVERRIDES`].
     lens_overrides: wgpu::Buffer,
+    /// The shader's `selected_camera`: the camera's own row plus one (0:
+    /// none).
+    selected: wgpu::Buffer,
     bind_group: Option<wgpu::BindGroup>,
     bind_group_key: Option<[wgpu::Buffer; 3]>,
     /// Published as `bloom_maybe_active`; see [`BLOOM_MAYBE_ACTIVE`].
@@ -222,6 +233,7 @@ impl PostProcessVolumeBlendPass {
                 entry(16, wgpu::BufferBindingType::Storage { read_only: false }),
                 entry(17, wgpu::BufferBindingType::Storage { read_only: false }),
                 entry(20, wgpu::BufferBindingType::Storage { read_only: true }),
+                entry(21, wgpu::BufferBindingType::Uniform),
             ],
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -279,6 +291,11 @@ impl PostProcessVolumeBlendPass {
                 std::mem::size_of::<helio_lens_api::GpuLensOverrides>() as u64,
                 wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             ),
+            selected: buffer(
+                "PostProcess Selected Camera",
+                16,
+                wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            ),
             bind_group: None,
             bind_group_key: None,
             bloom: SettingActivity::new(
@@ -335,6 +352,16 @@ impl RenderPass for PostProcessVolumeBlendPass {
                 self.set_defaults(ctx.queue, &baseline);
             }
         }
+        let view_id = ctx.camera_data.jitter_frame[3].to_bits();
+        let selected = ctx
+            .try_value(self.io.selected)
+            .filter(|selected| selected.view_id == view_id)
+            .map_or(0, |selected| selected.row.wrapping_add(1));
+        ctx.queue.write_buffer(
+            &self.selected,
+            0,
+            bytemuck::cast_slice(&[selected, 0, 0, 0]),
+        );
         let cameras = ctx.rows(self.io.cameras);
         let volumes = ctx.rows(self.io.volumes);
         self.bloom.update(ctx, cameras.as_ref(), volumes.as_ref());
@@ -375,6 +402,10 @@ impl RenderPass for PostProcessVolumeBlendPass {
                         binding: 20,
                         resource: cameras.as_entire_binding(),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 21,
+                        resource: self.selected.as_entire_binding(),
+                    },
                 ],
             }));
             self.bind_group_key = Some(key);
@@ -412,6 +443,7 @@ mod activity_tests {
     use crate::CameraPostProcessRow;
     use crate::GpuPostProcessVolume;
     use helio_pass_postprocess::PostProcessSettings;
+    use wgpu::util::DeviceExt as _;
 
     #[test]
     fn bloom_camera_rows() {
@@ -529,6 +561,92 @@ mod activity_tests {
             0,
             "manual by default"
         );
+    }
+
+    /// The baseline is the row the host selected for the view's camera, else
+    /// the first enabled row of the view; a disabled selection is no
+    /// selection.
+    #[test]
+    fn the_selected_camera_row_is_the_baseline_over_the_views() {
+        let instance = wgpu::Instance::new(helio_core::wgpu_instance_descriptor().with_env());
+        let adapter = pollster::block_on(instance.request_adapter(&Default::default()))
+            .expect("GPU adapter required");
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&Default::default())).unwrap();
+        let pass = PostProcessVolumeBlendPass::new(&device);
+        let row = |view_id, vignette: f32, enabled| {
+            let settings = PostProcessSettings {
+                vignette_intensity: vignette,
+                ..Default::default()
+            };
+            let mut row = CameraPostProcessRow::new(view_id, &settings);
+            row.enabled = enabled;
+            row
+        };
+        // Row 0 names the view; rows 1 and 2 name another.
+        let rows = [row(0, 0.25, 1), row(5, 0.75, 1), row(5, 0.5, 0)];
+        let buffer = |contents: &[u8]| {
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents,
+                usage: wgpu::BufferUsages::STORAGE,
+            })
+        };
+        let cameras = buffer(&[0u8; 2 * std::mem::size_of::<helio_core::GpuCameraUniforms>()]);
+        let volumes = buffer(&[0u8; std::mem::size_of::<GpuPostProcessVolume>()]);
+        let camera_rows = buffer(bytemuck::cast_slice(&rows));
+        let resources = [
+            (0, &pass.defaults),
+            (1, &cameras),
+            (15, &volumes),
+            (16, &pass.blend_output_buf),
+            (17, &pass.lens_overrides),
+            (20, &camera_rows),
+            (21, &pass.selected),
+        ];
+        let entries = resources.map(|(binding, buffer)| wgpu::BindGroupEntry {
+            binding,
+            resource: buffer.as_entire_binding(),
+        });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pass.bgl,
+            entries: &entries,
+        });
+        let size = std::mem::size_of::<helio_pass_postprocess::GpuPostProcessUniforms>() as u64;
+        let vignette = |selected: u32| {
+            queue.write_buffer(
+                &pass.selected,
+                0,
+                bytemuck::cast_slice(&[selected, 0, 0, 0]),
+            );
+            let readback = device.create_buffer(&wgpu::BufferDescriptor {
+                label: None,
+                size,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            let mut encoder = device.create_command_encoder(&Default::default());
+            {
+                let mut compute = encoder.begin_compute_pass(&Default::default());
+                compute.set_pipeline(&pass.pipeline);
+                compute.set_bind_group(0, &group, &[]);
+                compute.dispatch_workgroups(1, 1, 1);
+            }
+            encoder.copy_buffer_to_buffer(&pass.blend_output_buf, 0, &readback, 0, size);
+            queue.submit([encoder.finish()]);
+            readback
+                .slice(..)
+                .map_async(wgpu::MapMode::Read, |r| r.unwrap());
+            device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+            let bytes = readback.slice(..).get_mapped_range().unwrap().to_vec();
+            let settings: helio_pass_postprocess::GpuPostProcessUniforms =
+                bytemuck::pod_read_unaligned(&bytes);
+            settings.vignette_intensity
+        };
+        assert_eq!(vignette(0), 0.25, "no selection: the view's row");
+        assert_eq!(vignette(2), 0.75, "the selected camera's row");
+        assert_eq!(vignette(3), 0.25, "a disabled selection");
     }
 
     #[test]

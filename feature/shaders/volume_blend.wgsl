@@ -149,6 +149,10 @@ fn finite_f32(x: f32) -> bool {
     return (bitcast<u32>(x) & 0x7f800000u) != 0x7f800000u;
 }
 
+// x: the row of the post-process baseline on the view's camera plus one
+// (0: none).
+@group(0) @binding(21) var<uniform> selected_camera: vec4<u32>;
+
 @compute @workgroup_size(256)
 fn cs_volume_blend(@builtin(local_invocation_index) lid: u32) {
     if lid == 0u {
@@ -175,7 +179,10 @@ fn cs_volume_blend(@builtin(local_invocation_index) lid: u32) {
     if lid != 0u { return; }
 
     var baseline = postprocess;
-    let camera = atomicLoad(&camera_row);
+    var camera = atomicLoad(&camera_row);
+    // The baseline on the view's own camera comes first.
+    let own = selected_camera.x - 1u;
+    if selected_camera.x != 0u && own < camera_rows && camera_postprocess[own].enabled != 0u { camera = own; }
     if camera != 0xffffffffu { baseline = camera_postprocess[camera].settings; }
     let count = min(atomicLoad(&active_count), MAX_ACTIVE_VOLUMES);
     // Stable ascending (priority, row): insertion sort of the compact list.

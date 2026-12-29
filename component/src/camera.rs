@@ -12,7 +12,9 @@ pub const CAMERA_POST_PROCESS_CLASS_NAME: &str = "CameraPostProcessComponent";
 pub struct CameraPostProcessComponent {
     #[property(category = "Camera")]
     pub enabled: bool,
-    /// Generic render view identifier, independent of any editor camera type.
+    /// Render view this baseline belongs to when the view's camera brings
+    /// none: one on the object of the camera a view looks through is that
+    /// view's, whatever this says.
     #[property(category = "Camera")]
     pub view_id: u32,
     #[sub_props]

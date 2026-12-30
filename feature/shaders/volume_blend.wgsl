@@ -94,9 +94,6 @@ fn blend_settings(base: GpuPostProcessUniforms, vol: GpuPostProcessUniforms, t: 
     if overridden(mask, 37u) { r.blend_weight_vignette = base.blend_weight_vignette + (vol.blend_weight_vignette - base.blend_weight_vignette) * t; }
     if overridden(mask, 38u) { r.blend_weight_grain = base.blend_weight_grain + (vol.blend_weight_grain - base.blend_weight_grain) * t; }
     if overridden(mask, 39u) { r.blend_weight_exposure = base.blend_weight_exposure + (vol.blend_weight_exposure - base.blend_weight_exposure) * t; }
-    if overridden(mask, 50u) { r.hdr_output_mode = select(base.hdr_output_mode, vol.hdr_output_mode, t >= 0.5); }
-    if overridden(mask, 51u) { r.hdr_max_nits = base.hdr_max_nits + (vol.hdr_max_nits - base.hdr_max_nits) * t; }
-    if overridden(mask, 52u) { r.hdr_ui_brightness = base.hdr_ui_brightness + (vol.hdr_ui_brightness - base.hdr_ui_brightness) * t; }
     if overridden(mask, 53u) { r.lift_color = base.lift_color + (vol.lift_color - base.lift_color) * t; }
     if overridden(mask, 54u) { r.gamma_color = base.gamma_color + (vol.gamma_color - base.gamma_color) * t; }
     if overridden(mask, 55u) { r.gain_color = base.gain_color + (vol.gain_color - base.gain_color) * t; }
@@ -184,6 +181,8 @@ fn cs_volume_blend(@builtin(local_invocation_index) lid: u32) {
     let own = selected_camera.x - 1u;
     if selected_camera.x != 0u && own < camera_rows && camera_postprocess[own].enabled != 0u { camera = own; }
     if camera != 0xffffffffu { baseline = camera_postprocess[camera].settings; }
+    // The display is the host's to say, whatever row a level holds.
+    baseline.display_headroom = postprocess.display_headroom;
     let count = min(atomicLoad(&active_count), MAX_ACTIVE_VOLUMES);
     // Stable ascending (priority, row): insertion sort of the compact list.
     for (var i = 1u; i < count; i++) {

@@ -14,6 +14,7 @@ default = ["gpu"]
 # The rendering half: the rows, the passes and their settings. A dedicated
 # server builds the components without it.
 gpu = [
+    "dep:half",
     "dep:helio",
     "dep:helio-core",
     "dep:glam",
@@ -30,6 +31,8 @@ gpu = [
     "pulsar_scene_model/gpu",
     "engine_backend/render",
 ]
+# The inspector's colour-table picker, when the editor links this component.
+editor = ["gpu", "dep:gpui-ce", "dep:ui_common", "pulsar_reflection/prims-gpui"]
 # `#[derive(SceneStore)]` checks the deriving crate's own `gpu` feature.
 
 [dependencies]
@@ -46,6 +49,12 @@ helio = { workspace = true, optional = true }
 helio-core = { workspace = true, optional = true }
 glam = { workspace = true, optional = true }
 helio_component = { workspace = true }
+# Table files: read, and strip images decoded.
+engine_fs = { workspace = true }
+image = { workspace = true }
+half = { workspace = true, optional = true }
+gpui-ce = { workspace = true, optional = true }
+ui_common = { workspace = true, optional = true }
 # The engine-class derive logs through it.
 tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

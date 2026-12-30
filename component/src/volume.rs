@@ -7,6 +7,7 @@
 mod settings;
 
 use crate::lens_overrides::LensOverridesProps;
+use crate::{BoundColorLut, ColorLutPath};
 use engine_class_derive::{engine_class, world_component};
 use pulsar_reflection::Reflectable;
 use serde::{Deserialize, Serialize};
@@ -421,8 +422,17 @@ pub struct PostProcessSettingsProps {
     pub shadow_highlight_balance: f32,
     #[property(min = -180.0, max = 180.0, step = 1.0, category = "Advanced Color Grading")]
     pub hue_shift: f32,
+    /// A colour-grading table the finished picture is looked up in: a `.cube`
+    /// or `.3dl` file, or a strip image (256x16). Empty: none.
+    #[property(category = "Advanced Color Grading")]
+    pub color_lut: ColorLutPath,
+    /// How much of the display grade (the lift/gamma/gain and hue shift, and
+    /// the colour table) shows: 0 none, 1 all.
     #[property(min = 0.0, max = 1.0, step = 0.01, category = "Advanced Color Grading")]
     pub lut_intensity: f32,
+    /// The loaded `color_lut`. Never authored.
+    #[serde(skip)]
+    pub color_lut_table: BoundColorLut,
 }
 
 impl Default for PostProcessSettingsProps {
@@ -496,7 +506,9 @@ impl Default for PostProcessSettingsProps {
             highlights_min: 0.7,
             shadow_highlight_balance: 0.5,
             hue_shift: 0.0,
+            color_lut: ColorLutPath::default(),
             lut_intensity: 1.0,
+            color_lut_table: BoundColorLut::default(),
         }
     }
 }
@@ -504,3 +516,51 @@ impl Default for PostProcessSettingsProps {
 // The plugin's root crate registers the class.
 #[world_component]
 impl PostProcessVolumeComponent {}
+
+/// The world counts the table `color_lut` names as a reference of the
+/// component, whatever wrote the value, and binds it when it loads.
+macro_rules! color_lut_asset {
+    ($component:ty, $collect:ident, $bind:ident) => {
+        fn $collect(value: *const (), out: &mut Vec<pulsar_scenedb::handle_ledger::HandleId>) {
+            // SAFETY: SceneDB reaches this only through the component's own
+            // `ComponentId`, with a pointer to a live value.
+            let component = unsafe { &*(value as *const $component) };
+            crate::collect_color_lut(&component.settings.color_lut, out);
+        }
+
+        fn $bind(component: &mut $component, view: &pulsar_scenedb::AssetView) {
+            let settings = &mut component.settings;
+            settings.color_lut_table.bind(&settings.color_lut, view);
+        }
+
+        pulsar_scenedb::pulsar_reflection::inventory::submit! {
+            pulsar_scenedb::handle_ledger::HandleLedgerRegistration {
+                component_id: pulsar_scenedb::component_id::<$component>,
+                collect_from_value: $collect,
+            }
+        }
+    };
+}
+
+color_lut_asset!(
+    PostProcessVolumeComponent,
+    collect_volume_lut,
+    bind_volume_lut
+);
+color_lut_asset!(
+    crate::CameraPostProcessComponent,
+    collect_camera_lut,
+    bind_camera_lut
+);
+
+/// Registers how the components take in a loaded colour table.
+pub fn register_color_lut_bindings() {
+    pulsar_scenedb::register_binding::<PostProcessVolumeComponent>(
+        crate::COLOR_LUT_ASSET_KIND,
+        bind_volume_lut,
+    );
+    pulsar_scenedb::register_binding::<crate::CameraPostProcessComponent>(
+        crate::COLOR_LUT_ASSET_KIND,
+        bind_camera_lut,
+    );
+}

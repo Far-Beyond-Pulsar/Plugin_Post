@@ -101,14 +101,30 @@ fn read<T: bytemuck::Pod>(bytes: &[u8]) -> T {
     bytemuck::pod_read_unaligned(bytes)
 }
 
+/// The number of the colour table `settings` name, 0 while it is not loaded.
+fn table_of(settings: &PostProcessSettingsProps) -> u32 {
+    settings
+        .color_lut_table
+        .table_for(&settings.color_lut)
+        .map_or(0, crate::tables::table_number)
+}
+
 impl PostProcessVolumeSourceRow {
     pub fn of(volume: &PostProcessVolumeComponent) -> Self {
         let size = [volume.size[0], volume.size[1], volume.size[2], 0.0];
         let mut row: Self = bytemuck::Zeroable::zeroed();
         if volume.enabled {
-            let pass = helio_pass_post_volumes::PostProcessVolumeRow::from(
-                volume.local_descriptor().to_gpu(),
-            );
+            let mut descriptor = volume.local_descriptor();
+            descriptor.settings.lut_table = table_of(&volume.settings);
+            // A volume with no table leaves the one beneath it in place.
+            if descriptor.settings.lut_table == 0 {
+                helio_pass_postprocess::PostProcessProperty::set(
+                    &mut descriptor.override_mask,
+                    helio_pass_postprocess::PostProcessProperty::LUT_TABLE,
+                    false,
+                );
+            }
+            let pass = helio_pass_post_volumes::PostProcessVolumeRow::from(descriptor.to_gpu());
             // The pass row after its two bound vec4s.
             let after_bounds = &bytemuck::bytes_of(&pass)[32..];
             row = read(&[bytemuck::bytes_of(&size), after_bounds].concat());
@@ -138,10 +154,9 @@ pub fn camera_post_process_selected_row(
 
 impl CameraPostProcessSourceRow {
     pub fn of(camera: &CameraPostProcessComponent) -> Self {
-        let mut row = helio_pass_post_volumes::CameraPostProcessRow::new(
-            camera.view_id,
-            &camera.settings.to_settings(),
-        );
+        let mut settings = camera.settings.to_settings();
+        settings.lut_table = table_of(&camera.settings);
+        let mut row = helio_pass_post_volumes::CameraPostProcessRow::new(camera.view_id, &settings);
         row.enabled = u32::from(camera.enabled);
         read(bytemuck::bytes_of(&row))
     }
@@ -280,8 +295,14 @@ mod tests {
     fn a_post_process_volume_row_is_the_pass_row_after_its_bounds() {
         let volume = PostProcessVolumeComponent::default();
         let row = PostProcessVolumeSourceRow::of(&volume);
-        let pass =
-            helio_pass_post_volumes::PostProcessVolumeRow::from(volume.local_descriptor().to_gpu());
+        // With no table loaded, the volume does not override the one beneath.
+        let mut descriptor = volume.local_descriptor();
+        helio_pass_postprocess::PostProcessProperty::set(
+            &mut descriptor.override_mask,
+            helio_pass_postprocess::PostProcessProperty::LUT_TABLE,
+            false,
+        );
+        let pass = helio_pass_post_volumes::PostProcessVolumeRow::from(descriptor.to_gpu());
         assert_eq!(
             &bytemuck::bytes_of(&row)[16..],
             &bytemuck::bytes_of(&pass)[32..]

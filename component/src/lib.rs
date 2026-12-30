@@ -30,11 +30,15 @@ pub mod camera;
 pub mod capture;
 #[cfg(feature = "gpu")]
 pub mod capture_host;
+pub mod color_lut;
 pub mod lens_overrides;
 pub mod records;
+#[cfg(feature = "gpu")]
+pub mod tables;
 pub mod volume;
 
 pub use camera::*;
 pub use capture::*;
+pub use color_lut::*;
 pub use lens_overrides::*;
 pub use volume::*;

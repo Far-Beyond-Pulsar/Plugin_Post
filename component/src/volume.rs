@@ -44,19 +44,6 @@ pub enum TonemapOperator {
     FilmWideGamut,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
-pub enum HdrOutputMode {
-    /// Tonemap → sRGB (standard display).
-    #[default]
-    Ldr,
-    /// Tonemap → PQ ST 2084 → BT.2020 → 10-bit.
-    Hdr10,
-    /// Linear float output (scRGB, Windows HDR).
-    ScRgb,
-    /// Raw HDR float, no tonemap (external grading/recording).
-    Passthrough,
-}
-
 /// How bloom puts its light into the picture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Reflectable, Default)]
 pub enum BloomMode {
@@ -101,7 +88,6 @@ pub enum LocalExposurePivot {
 #[category("Film Grain", category_color = "#7C6FD1")]
 #[category("Motion Blur", category_color = "#3AA0FF")]
 #[category("Blend Weights", category_color = "#8F8F8F")]
-#[category("HDR Output", category_color = "#D18F6F")]
 #[category("Advanced Color Grading", category_color = "#2FA88A")]
 #[category("Lens", category_color = "#E0B040")]
 #[category("Overrides", category_color = "#8F8F8F")]
@@ -192,8 +178,6 @@ pub struct PostProcessOverrides {
     pub override_film_grain: bool,
     #[property(category = "Overrides")]
     pub override_motion_blur: bool,
-    #[property(category = "Overrides")]
-    pub override_hdr_output: bool,
 }
 
 impl Default for PostProcessOverrides {
@@ -207,7 +191,6 @@ impl Default for PostProcessOverrides {
             override_vignette: true,
             override_film_grain: true,
             override_motion_blur: true,
-            override_hdr_output: true,
         }
     }
 }
@@ -226,7 +209,6 @@ impl Default for PostProcessOverrides {
 #[category("Film Grain", category_color = "#7C6FD1")]
 #[category("Motion Blur", category_color = "#3AA0FF")]
 #[category("Blend Weights", category_color = "#8F8F8F")]
-#[category("HDR Output", category_color = "#D18F6F")]
 #[category("Advanced Color Grading", category_color = "#2FA88A")]
 pub struct PostProcessSettingsProps {
     // ── Exposure ────────────────────────────────────────────────────────
@@ -399,14 +381,6 @@ pub struct PostProcessSettingsProps {
     #[property(min = 0.0, max = 1.0, step = 0.01, category = "Blend Weights")]
     pub blend_weight_exposure: f32,
 
-    // ── HDR Output ──────────────────────────────────────────────────────
-    #[property(category = "HDR Output")]
-    pub hdr_output_mode: HdrOutputMode,
-    #[property(min = 100.0, max = 10000.0, step = 10.0, category = "HDR Output")]
-    pub hdr_max_nits: f32,
-    #[property(min = 0.0, max = 1000.0, step = 1.0, category = "HDR Output")]
-    pub hdr_ui_brightness: f32,
-
     // ── Advanced Color Grading ──────────────────────────────────────────
     #[property(category = "Advanced Color Grading")]
     pub lift_color: [f32; 3],
@@ -496,9 +470,6 @@ impl Default for PostProcessSettingsProps {
             blend_weight_vignette: 1.0,
             blend_weight_grain: 1.0,
             blend_weight_exposure: 1.0,
-            hdr_output_mode: HdrOutputMode::Ldr,
-            hdr_max_nits: 1000.0,
-            hdr_ui_brightness: 200.0,
             lift_color: [0.0; 3],
             gamma_color: [0.0; 3],
             gain_color: [1.0; 3],

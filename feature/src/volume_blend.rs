@@ -565,7 +565,7 @@ mod activity_tests {
 
     /// The baseline is the row the host selected for the view's camera, else
     /// the first enabled row of the view; a disabled selection is no
-    /// selection.
+    /// selection. No row says what the display shows: that is the host's.
     #[test]
     fn the_selected_camera_row_is_the_baseline_over_the_views() {
         let instance = wgpu::Instance::new(helio_core::wgpu_instance_descriptor().with_env());
@@ -573,7 +573,12 @@ mod activity_tests {
             .expect("GPU adapter required");
         let (device, queue) =
             pollster::block_on(adapter.request_device(&Default::default())).unwrap();
-        let pass = PostProcessVolumeBlendPass::new(&device);
+        let mut pass = PostProcessVolumeBlendPass::new(&device);
+        let host = PostProcessSettings {
+            display_headroom: 4.0,
+            ..Default::default()
+        };
+        pass.set_defaults(&queue, &host);
         let row = |view_id, vignette: f32, enabled| {
             let settings = PostProcessSettings {
                 vignette_intensity: vignette,
@@ -642,6 +647,7 @@ mod activity_tests {
             let bytes = readback.slice(..).get_mapped_range().unwrap().to_vec();
             let settings: helio_pass_postprocess::GpuPostProcessUniforms =
                 bytemuck::pod_read_unaligned(&bytes);
+            assert_eq!(settings.display_headroom, 4.0);
             settings.vignette_intensity
         };
         assert_eq!(vignette(0), 0.25, "no selection: the view's row");

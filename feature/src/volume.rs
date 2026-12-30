@@ -330,17 +330,6 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, 39) {
         a.blend_weight_exposure += (b.blend_weight_exposure - a.blend_weight_exposure) * t;
     }
-    if PostProcessProperty::contains(mask, 50) {
-        if t >= 0.5 {
-            a.hdr_output_mode = b.hdr_output_mode;
-        }
-    }
-    if PostProcessProperty::contains(mask, 51) {
-        a.hdr_max_nits += (b.hdr_max_nits - a.hdr_max_nits) * t;
-    }
-    if PostProcessProperty::contains(mask, 52) {
-        a.hdr_ui_brightness += (b.hdr_ui_brightness - a.hdr_ui_brightness) * t;
-    }
     if PostProcessProperty::contains(mask, 53) {
         for c in 0..3 {
             a.lift_color[c] += (b.lift_color[c] - a.lift_color[c]) * t;

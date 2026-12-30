@@ -235,7 +235,8 @@ fn resolver_matches_the_rust_blender_property_by_property() {
     let reserved =
         [off!(GpuPostProcessUniforms, pad_bw_ca)..off!(GpuPostProcessUniforms, pad_bw_ca) + 4];
     for property in 0..PostProcessProperty::COUNT {
-        // The fog and optics blocks' retired numbers override nothing.
+        // The numbers of the retired blocks (fog, optics, HDR output) override
+        // nothing.
         if PostProcessProperty::RETIRED
             .iter()
             .any(|range| range.contains(&property))
@@ -376,7 +377,7 @@ fn resolver_matches_the_rust_blender_property_by_property() {
         );
     }
     assert_eq!(size_of::<GpuPostProcessUniforms>(), 416);
-    assert_eq!(offset_of!(GpuPostProcessUniforms, hdr_output_mode), 272);
+    assert_eq!(offset_of!(GpuPostProcessUniforms, display_headroom), 272);
     assert_eq!(
         offset_of!(GpuPostProcessUniforms, local_exposure_highlight_contrast),
         192

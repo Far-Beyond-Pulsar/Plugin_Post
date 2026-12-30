@@ -6,14 +6,14 @@ use helio_pass_post_volumes::PostProcessVolumeDescriptor;
 use helio_pass_postprocess::PostProcessSettings;
 use helio_pass_postprocess::{
     BloomMode as HelioBloomMode, ExposureMode as HelioExposureMode,
-    HdrOutputMode as HelioHdrOutputMode, LocalExposurePivot as HelioLocalExposurePivot,
-    TonemapOperator as HelioTonemapOperator, VignetteModel as HelioVignetteModel,
+    LocalExposurePivot as HelioLocalExposurePivot, TonemapOperator as HelioTonemapOperator,
+    VignetteModel as HelioVignetteModel,
 };
 
 impl PostProcessOverrides {
     pub fn mask(&self) -> [u32; 4] {
         use helio_pass_postprocess::PostProcessProperty as P;
-        let groups: [(bool, &[usize]); 9] = [
+        let groups: [(bool, &[usize]); 8] = [
             (
                 self.override_exposure,
                 &[
@@ -120,10 +120,6 @@ impl PostProcessOverrides {
                     P::BLEND_WEIGHT_MOTION_BLUR,
                 ],
             ),
-            (
-                self.override_hdr_output,
-                &[P::HDR_OUTPUT_MODE, P::HDR_MAX_NITS, P::HDR_UI_BRIGHTNESS],
-            ),
         ];
         let mut mask = P::NONE;
         for (enabled, properties) in groups {
@@ -217,14 +213,8 @@ impl PostProcessSettingsProps {
             blend_weight_vignette: self.blend_weight_vignette,
             blend_weight_grain: self.blend_weight_grain,
             blend_weight_exposure: self.blend_weight_exposure,
-            hdr_output_mode: match self.hdr_output_mode {
-                HdrOutputMode::Ldr => HelioHdrOutputMode::Ldr,
-                HdrOutputMode::Hdr10 => HelioHdrOutputMode::Hdr10,
-                HdrOutputMode::ScRgb => HelioHdrOutputMode::ScRgb,
-                HdrOutputMode::Passthrough => HelioHdrOutputMode::Passthrough,
-            },
-            hdr_max_nits: self.hdr_max_nits,
-            hdr_ui_brightness: self.hdr_ui_brightness,
+            // The host's: what it draws on, not what a level looks like.
+            display_headroom: 1.0,
             lift_color: self.lift_color,
             gamma_color: self.gamma_color,
             gain_color: self.gain_color,

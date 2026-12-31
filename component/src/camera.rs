@@ -6,7 +6,14 @@ use engine_class_derive::{engine_class, world_component};
 
 pub const CAMERA_POST_PROCESS_CLASS_NAME: &str = "CameraPostProcessComponent";
 
-#[engine_class(category = "Rendering", clone, debug, serialize, deserialize, version = 2)]
+#[engine_class(
+    category = "Rendering",
+    clone,
+    debug,
+    serialize,
+    deserialize,
+    version = 2
+)]
 #[category("Camera", category_color = "#3AA0FF")]
 #[serde(default)]
 pub struct CameraPostProcessComponent {

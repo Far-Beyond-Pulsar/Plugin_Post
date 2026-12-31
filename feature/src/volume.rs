@@ -159,6 +159,23 @@ pub fn volume_weight(pos: [f32; 3], v: &GpuPostProcessVolume) -> f32 {
     }
 }
 
+/// The grading table of `a` faded by `t` towards table `to`, as the resolver's
+/// `fade_to_table`.
+fn fade_to_table(a: &mut GpuPostProcessUniforms, to: u32, t: f32) {
+    if t >= 1.0 {
+        (a.lut_from, a.lut_to, a.lut_mix) = (to, to, 1.0);
+    } else if to == a.lut_to {
+        a.lut_mix += (1.0 - a.lut_mix) * t;
+    } else if to == a.lut_from {
+        a.lut_mix *= 1.0 - t;
+    } else if t > 0.0 {
+        if a.lut_mix >= 0.5 {
+            a.lut_from = a.lut_to;
+        }
+        (a.lut_to, a.lut_mix) = (to, t);
+    }
+}
+
 fn blend_properties(
     mut a: GpuPostProcessUniforms,
     b: &GpuPostProcessUniforms,
@@ -340,18 +357,11 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, 59) {
         a.hue_shift += (b.hue_shift - a.hue_shift) * t;
     }
-    if PostProcessProperty::contains(mask, 60) {
-        if t >= 0.5 {
-            a.lut_generation = b.lut_generation;
-        }
+    if PostProcessProperty::contains(mask, PostProcessProperty::LUT_TABLE) {
+        fade_to_table(&mut a, b.lut_to, t);
     }
     if PostProcessProperty::contains(mask, 61) {
         a.lut_intensity += (b.lut_intensity - a.lut_intensity) * t;
-    }
-    if PostProcessProperty::contains(mask, 62) {
-        if t >= 0.5 {
-            a.lut_platform = b.lut_platform;
-        }
     }
     if PostProcessProperty::contains(mask, 84) {
         a.local_exposure_highlight_contrast +=
@@ -450,3 +460,40 @@ impl PostProcessBlender {
 /// before compacting into this fixed active-volume budget.
 pub const MAX_PP_VOLUMES: u32 = 64;
 const _: () = assert!(MAX_PP_VOLUMES == 64);
+
+#[cfg(test)]
+mod table_fade_tests {
+    use super::*;
+
+    /// Entering a volume fades to its table and leaving it fades back; a
+    /// third table keeps the stronger of the two before it.
+    #[test]
+    fn a_volume_fades_to_its_table() {
+        let mut settings = PostProcessSettings::default().to_gpu();
+        fade_to_table(&mut settings, 1, 0.25);
+        assert_eq!(
+            (settings.lut_from, settings.lut_to, settings.lut_mix),
+            (0, 1, 0.25)
+        );
+        fade_to_table(&mut settings, 1, 1.0);
+        assert_eq!(
+            (settings.lut_from, settings.lut_to, settings.lut_mix),
+            (1, 1, 1.0)
+        );
+        fade_to_table(&mut settings, 2, 0.75);
+        assert_eq!(
+            (settings.lut_from, settings.lut_to, settings.lut_mix),
+            (1, 2, 0.75)
+        );
+        fade_to_table(&mut settings, 1, 0.5);
+        assert_eq!(
+            (settings.lut_from, settings.lut_to, settings.lut_mix),
+            (1, 2, 0.375)
+        );
+        fade_to_table(&mut settings, 3, 0.5);
+        assert_eq!(
+            (settings.lut_from, settings.lut_to, settings.lut_mix),
+            (1, 3, 0.5)
+        );
+    }
+}

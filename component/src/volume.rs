@@ -76,7 +76,7 @@ pub enum LocalExposurePivot {
 }
 
 /// A post-process settings volume, centered on the owning object.
-#[engine_class(category = "Rendering", clone, debug, serialize, deserialize)]
+#[engine_class(category = "Rendering", clone, debug, serialize, deserialize, version = 2)]
 #[category("Volume", category_color = "#8F8F8F")]
 #[category("Exposure", category_color = "#D1A73F")]
 #[category("Bloom", category_color = "#D1A73F")]

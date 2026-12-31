@@ -12,8 +12,9 @@ pub const CAMERA_POST_PROCESS_CLASS_NAME: &str = "CameraPostProcessComponent";
     debug,
     serialize,
     deserialize,
-    version = 2
+    version = 3
 )]
+#[upgrade(from = 2, with = crate::volume::whole_motion_blur)]
 #[category("Camera", category_color = "#3AA0FF")]
 #[serde(default)]
 pub struct CameraPostProcessComponent {

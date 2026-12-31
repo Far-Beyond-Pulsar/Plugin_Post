@@ -47,7 +47,7 @@ ui_level_editor = { workspace = true, optional = true }
 engine_state = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
-pollster = "=0.4.0"
+pollster = { workspace = true }
 glam = { workspace = true }
 helio = { workspace = true }
 helio-core = { workspace = true }

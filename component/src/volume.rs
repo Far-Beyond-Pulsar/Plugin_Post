@@ -82,8 +82,9 @@ pub enum LocalExposurePivot {
     debug,
     serialize,
     deserialize,
-    version = 2
+    version = 3
 )]
+#[upgrade(from = 2, with = whole_motion_blur)]
 #[category("Volume", category_color = "#8F8F8F")]
 #[category("Exposure", category_color = "#D1A73F")]
 #[category("Bloom", category_color = "#D1A73F")]
@@ -155,6 +156,14 @@ impl Default for PostProcessVolumeComponent {
             lens: LensOverridesProps::default(),
             settings: PostProcessSettingsProps::default(),
         }
+    }
+}
+
+/// Before version 3 the motion blur amount was saved and never read: motion was
+/// always smeared whole. Saved volumes and cameras keep that look.
+pub(crate) fn whole_motion_blur(data: &mut serde_json::Map<String, serde_json::Value>) {
+    if let Some(amount) = data.get_mut("motion_blur_amount") {
+        *amount = 1.0.into();
     }
 }
 
@@ -368,6 +377,8 @@ pub struct PostProcessSettingsProps {
     // ── Motion Blur ─────────────────────────────────────────────────────
     #[property(category = "Motion Blur")]
     pub motion_blur_enabled: bool,
+    /// The share of the frame the shutter is open: 1 smears the whole motion
+    /// since the last frame, 0.5 half of it (a film camera's 180 degrees).
     #[property(min = 0.0, max = 1.0, step = 0.01, category = "Motion Blur")]
     pub motion_blur_amount: f32,
     #[property(min = 0.0, max = 256.0, step = 1.0, category = "Motion Blur")]
@@ -470,7 +481,7 @@ impl Default for PostProcessSettingsProps {
             grain_size: 1.0,
             grain_scales_with_height: false,
             motion_blur_enabled: false,
-            motion_blur_amount: 0.0,
+            motion_blur_amount: 1.0,
             motion_blur_max: 64.0,
             blend_weight_bloom: 1.0,
             blend_weight_motion_blur: 1.0,

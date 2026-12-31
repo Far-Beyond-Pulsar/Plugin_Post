@@ -21,7 +21,7 @@
 //! Records saved after the move have none of those fields, so the migration
 //! changes nothing on them.
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 const CAMERA_POST: &str = "CameraPostProcessComponent";
 const VOLUME_POST: &str = "PostProcessVolumeComponent";
@@ -44,7 +44,7 @@ fn flare_only_lens(view_id: Value, flare: Value) -> Value {
             Value::Object(map) => Some(map),
             _ => None,
         })
-        .unwrap_or_else(Map::new);
+        .unwrap_or_default();
     data.insert("view_id".into(), view_id);
     data.insert("f_number".into(), Value::from(64.0));
     data.insert("max_coc_px".into(), Value::from(1.0));
@@ -83,7 +83,7 @@ pub fn move_lens_flare(entries: &mut Vec<Value>) -> bool {
                 && entry
                     .get("data")
                     .and_then(|data| data.get("view_id"))
-                    .map_or(view_id == Value::from(0), |lens_view| *lens_view == view_id)
+                    .map_or(view_id == 0, |lens_view| *lens_view == view_id)
         });
         match lens {
             // A lens that already has a flare (a record saved after the move)

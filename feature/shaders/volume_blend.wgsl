@@ -52,6 +52,26 @@ struct CameraPostProcessComponent {
 fn overridden(mask: vec4<u32>, property: u32) -> bool {
     return (mask[property / 32u] & (1u << (property % 32u))) != 0u;
 }
+// The grading table of `base` faded by `t` towards table `to`. Two tables are
+// held at once: where a third overlaps a fade, the lesser of the two is let go.
+fn fade_to_table(base: GpuPostProcessUniforms, to: u32, t: f32) -> GpuPostProcessUniforms {
+    var r = base;
+    if t >= 1.0 {
+        r.lut_from = to;
+        r.lut_to = to;
+        r.lut_mix = 1.0;
+    } else if to == base.lut_to {
+        r.lut_mix = base.lut_mix + (1.0 - base.lut_mix) * t;
+    } else if to == base.lut_from {
+        r.lut_mix = base.lut_mix * (1.0 - t);
+    } else if t > 0.0 {
+        if base.lut_mix >= 0.5 { r.lut_from = base.lut_to; }
+        r.lut_to = to;
+        r.lut_mix = t;
+    }
+    return r;
+}
+
 fn blend_settings(base: GpuPostProcessUniforms, vol: GpuPostProcessUniforms, t: f32, mask: vec4<u32>) -> GpuPostProcessUniforms {
     var r = base;
     if overridden(mask, 0u) { r.exposure_mode = select(base.exposure_mode, vol.exposure_mode, t >= 0.5); }
@@ -101,9 +121,8 @@ fn blend_settings(base: GpuPostProcessUniforms, vol: GpuPostProcessUniforms, t: 
     if overridden(mask, 57u) { r.highlights_min = base.highlights_min + (vol.highlights_min - base.highlights_min) * t; }
     if overridden(mask, 58u) { r.shadow_highlight_balance = base.shadow_highlight_balance + (vol.shadow_highlight_balance - base.shadow_highlight_balance) * t; }
     if overridden(mask, 59u) { r.hue_shift = base.hue_shift + (vol.hue_shift - base.hue_shift) * t; }
-    if overridden(mask, 60u) { r.lut_generation = select(base.lut_generation, vol.lut_generation, t >= 0.5); }
+    if overridden(mask, 60u) { r = fade_to_table(r, vol.lut_to, t); }
     if overridden(mask, 61u) { r.lut_intensity = base.lut_intensity + (vol.lut_intensity - base.lut_intensity) * t; }
-    if overridden(mask, 62u) { r.lut_platform = select(base.lut_platform, vol.lut_platform, t >= 0.5); }
     if overridden(mask, 84u) { r.local_exposure_highlight_contrast = base.local_exposure_highlight_contrast + (vol.local_exposure_highlight_contrast - base.local_exposure_highlight_contrast) * t; }
     if overridden(mask, 85u) { r.local_exposure_shadow_contrast = base.local_exposure_shadow_contrast + (vol.local_exposure_shadow_contrast - base.local_exposure_shadow_contrast) * t; }
     if overridden(mask, 88u) { r.film_slope = base.film_slope + (vol.film_slope - base.film_slope) * t; }

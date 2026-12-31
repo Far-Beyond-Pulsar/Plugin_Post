@@ -20,7 +20,7 @@ gpu = [
 dll = ["editor", "dep:plugin_editor_api", "plugin_editor_api/editor", "plugin_editor_api/shared-dylibs"]
 # The editor's registrations (the environment mixer's post-process volume) and the crates they need. A game
 # links the root without it, so it takes no editor dependency.
-editor = ["gpu", "dep:post_editor", "dep:ui_level_editor", "dep:rust-i18n"]
+editor = ["gpu", "dep:post_editor", "dep:ui_level_editor", "dep:rust-i18n", "post_component/editor"]
 
 [dependencies]
 rust-i18n = { workspace = true, optional = true }
@@ -34,6 +34,9 @@ post_component = { path = "component", default-features = false }
 pulsar_class = { workspace = true }
 post_editor = { workspace = true, optional = true }
 # The engine seams the plugin registers into.
+helio_component = { workspace = true }
+engine_fs = { workspace = true }
+ui_types_common = { workspace = true }
 engine_backend = { path = "../../../crates/core/engine_backend", default-features = false }
 pulsar_world_registry = { workspace = true }
 # The editor's extension points.
@@ -41,6 +44,9 @@ ui_level_editor = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The plugin's integration tests (`tests/`): the plugin as a game links it.
+engine_state = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
 pollster = "=0.4.0"
 glam = { workspace = true }
 helio = { workspace = true }

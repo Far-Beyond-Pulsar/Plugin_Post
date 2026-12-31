@@ -2,9 +2,11 @@
 //! every runtime contribution, grouped by the engine seam it plugs into.
 
 use engine_backend::scene::{ClassSpec, ComponentsBuilder};
+use helio_component::asset_component::{AssetLoaderRegistration, AssetReloadRegistration};
 use post_component::{
     CameraCaptureComponent, CameraPostProcessComponent, PostProcessVolumeComponent,
 };
+use ui_types_common::AssetKind;
 
 /// Everything the post-process plugin registers for a game.
 pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
@@ -29,6 +31,43 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         stale_props: &[],
         retired_fields: &[],
     });
+
+    // ── Colour tables ───────────────────────────────────────────────────────
+    // A table file (`color_lut`) loads on a SceneDB worker; the bindings hand
+    // it to the components.
+
+    post_component::register_color_lut_bindings();
+    p.add(AssetLoaderRegistration {
+        origin: p.origin(),
+        kind: post_component::COLOR_LUT_ASSET_KIND,
+        load: post_component::color_lut::load,
+        size: Some(post_component::color_lut::payload_size),
+        compose: None,
+    });
+    // A saved table reloads in every scene using it. A strip image changes as
+    // a texture does.
+    p.add(engine_fs::watchers::AssetChangeKind {
+        origin: p.origin(),
+        id: "post.colour_table_files",
+        kind_of: |path| {
+            post_component::color_lut::is_table_file(path)
+                .then(|| AssetKind::Custom(post_component::COLOR_LUT_ASSET_KIND.into()))
+        },
+    });
+    for (name, kind) in [
+        (
+            "post.colour_tables.reload",
+            AssetKind::Custom(post_component::COLOR_LUT_ASSET_KIND.into()),
+        ),
+        ("post.colour_table_strips.reload", AssetKind::Texture),
+    ] {
+        p.add(AssetReloadRegistration {
+            origin: p.origin(),
+            name,
+            kind,
+            sources_for_file: post_component::color_lut::sources_for_file,
+        });
+    }
 
     #[cfg(feature = "gpu")]
     crate::rendering::build(p);

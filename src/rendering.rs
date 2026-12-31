@@ -5,6 +5,7 @@ use engine_backend::scene::SceneRowsRegistration;
 use engine_backend::subsystems::render::helio_renderer::RenderHostPartRegistration;
 use engine_backend::subsystems::render::{RenderFeatureRegistration, ViewSelectionRegistration};
 use post_component::capture_host::CameraCaptureHostPart;
+use post_component::tables::GradingTablesHostPart;
 
 pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
     // The volumes' and camera baselines' source rows and the row join that
@@ -42,6 +43,13 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
                 );
             }
         },
+    });
+
+    // The loaded colour tables, under the numbers the settings name them by.
+    p.add(RenderHostPartRegistration {
+        origin: p.origin(),
+        name: "post.colour_tables",
+        new: || Box::new(GradingTablesHostPart::default()),
     });
 
     // Camera captures: publishes each renderer's captures and owns the

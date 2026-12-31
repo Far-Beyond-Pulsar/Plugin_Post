@@ -207,3 +207,15 @@ disposition = "keep: the kind's own, moved with it into its plugin (plugin-migra
 target_contract = "Phase C; plugin-migration.md"
 test = "none: no test names this row; the owning plugin's suites cover its behaviour"
 status = "unverified"
+
+# ── Lifecycle call sites ────────────────────────────────────────
+
+[[site]]
+pattern = "asset-binding"
+file = "plugins/vendor/post/component/src/volume.rs"
+count = 2
+owner = "post_component::volume (register_color_lut_bindings)"
+disposition = "keep: binds a loaded colour table into PostProcessVolumeComponent and CameraPostProcessComponent; the derived source row names the table's slot"
+target_contract = "SceneDB#84; 07-assets-and-runtime-lifecycle.md"
+test = "plugins/vendor/post/tests/color_lut.rs"
+status = "verified"

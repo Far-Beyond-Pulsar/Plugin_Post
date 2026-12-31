@@ -282,9 +282,11 @@ fn resolver_matches_the_rust_blender_property_by_property() {
             12,
         ),
         (
-            PostProcessProperty::LUT_PLATFORM,
-            offset_of!(GpuPostProcessUniforms, lut_platform),
-            4,
+            // `lut_from`, `lut_to` and `lut_mix` (the strength between
+            // them has its own property).
+            PostProcessProperty::LUT_TABLE,
+            offset_of!(GpuPostProcessUniforms, lut_from),
+            16,
         ),
         (
             PostProcessProperty::EXPOSURE_SKY_WEIGHT,

@@ -58,9 +58,8 @@ impl PostProcessOverrides {
                     P::HIGHLIGHTS_MIN,
                     P::SHADOW_HIGHLIGHT_BALANCE,
                     P::HUE_SHIFT,
-                    P::LUT_GENERATION,
+                    P::LUT_TABLE,
                     P::LUT_INTENSITY,
-                    P::LUT_PLATFORM,
                     P::SHADOWS_GAIN,
                     P::MIDTONES_GAIN,
                     P::HIGHLIGHTS_GAIN,
@@ -222,11 +221,10 @@ impl PostProcessSettingsProps {
             highlights_min: self.highlights_min,
             shadow_highlight_balance: self.shadow_highlight_balance,
             hue_shift: self.hue_shift,
-            // Internal bookkeeping, not author-facing -- see this module's
-            // top doc.
-            lut_generation: 0,
+            // The number of the loaded `color_lut`, given when a row is
+            // derived (`rows`).
+            lut_table: 0,
             lut_intensity: self.lut_intensity,
-            lut_platform: 0,
         }
     }
 }

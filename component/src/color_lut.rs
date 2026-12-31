@@ -65,7 +65,7 @@ impl BoundColorLut {
 
 /// The asset id of the table `path` names; [`AssetId::ZERO`] for none.
 fn color_lut_id(path: &str) -> AssetId {
-    helio_component::texture_assets::texture_source(path).map_or(AssetId::ZERO, |source| {
+    helio_textures::texture_assets::texture_source(path).map_or(AssetId::ZERO, |source| {
         AssetId::of(COLOR_LUT_ASSET_KIND, &source)
     })
 }
@@ -73,10 +73,9 @@ fn color_lut_id(path: &str) -> AssetId {
 /// The handle-ledger reference of the table `path` names: exactly one entry,
 /// [`AssetId::ZERO`] for none.
 pub fn collect_color_lut(path: &str, out: &mut Vec<HandleId>) {
-    let id = helio_component::texture_assets::texture_source(path)
-        .map_or(AssetId::ZERO, |source| {
-            helio_component::asset_component::declared_asset_id(COLOR_LUT_ASSET_KIND, &source)
-        });
+    let id = helio_textures::texture_assets::texture_source(path).map_or(AssetId::ZERO, |source| {
+        helio_component::asset_component::declared_asset_id(COLOR_LUT_ASSET_KIND, &source)
+    });
     out.push(id.handle());
 }
 
@@ -89,7 +88,7 @@ pub fn payload_size(payload: &AssetPayload) -> usize {
 
 /// The sources of the world assets the file at `path` is, for reloading.
 pub fn sources_for_file(path: &Path) -> Vec<String> {
-    vec![helio_component::texture_assets::texture_source_for_file(
+    vec![helio_textures::texture_assets::texture_source_for_file(
         path,
     )]
 }

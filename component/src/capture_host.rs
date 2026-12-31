@@ -3,7 +3,7 @@
 //! which are due, and owns the textures they draw into.
 //!
 //! A capture costs nothing until something reads its picture, and none while
-//! the picture is not on screen (`helio_component::live_textures`). A level
+//! the picture is not on screen (`helio_textures::live_textures`). A level
 //! with no capture costs one query.
 
 use std::any::Any;
@@ -15,10 +15,10 @@ use engine_backend::scene::SharedScene;
 use engine_backend::subsystems::render::helio_renderer::RenderHostPart;
 use glam::{DVec3, Mat4, Quat};
 use helio_component::components::{CameraComponent, ResolvedProjection};
-use helio_component::live_textures;
 use helio_pass_post_volumes::{
     CAMERA_CAPTURE_FRAME, CAPTURE_OUTPUT_FORMAT, CAPTURE_PASS_NAME, CaptureFrame, CaptureRequest,
 };
+use helio_textures::live_textures;
 use pulsar_findings::{Category, Finding, Severity};
 use pulsar_scene_model::attachments::{enabled_components, enabled_components_of};
 use pulsar_scene_model::hierarchy_transform::world_matrix_of;

@@ -27,6 +27,7 @@ gpu = [
     "dep:helio-pass-post-volumes",
     "dep:helio-lens-api",
     "helio_component/gpu",
+    "helio_textures/gpu",
     "pulsar_scenedb/gpu",
     "pulsar_scene_model/gpu",
     "engine_backend/render",
@@ -49,6 +50,7 @@ helio = { workspace = true, optional = true }
 helio-core = { workspace = true, optional = true }
 glam = { workspace = true, optional = true }
 helio_component = { workspace = true }
+helio_textures = { workspace = true }
 # Table files: read, and strip images decoded.
 engine_fs = { workspace = true }
 image = { workspace = true }

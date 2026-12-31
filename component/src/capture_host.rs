@@ -246,21 +246,20 @@ impl RenderHostPart for CameraCaptureHostPart {
             };
             // What the pass drew of last frame's request.
             let asked = state.asked.take();
-            if state.drawn.swap(false, Ordering::AcqRel) {
-                if let Some((at, answered)) = asked {
-                    state.drawn_at = Some(at);
-                    state.answered = answered;
-                }
+            if state.drawn.swap(false, Ordering::AcqRel)
+                && let Some((at, answered)) = asked
+            {
+                state.drawn_at = Some(at);
+                state.answered = answered;
             }
-            let Some(taken) = live_textures::wanted(&mirror, name, state.producer) else {
+            let Some(taken) = live_textures::wanted(mirror, name, state.producer) else {
                 continue;
             };
             // Another producer may have put its own texture under the name.
-            if taken {
-                if let Err(error) = live_textures::publish(&mirror, name, state.texture.clone()) {
-                    tracing::warn!("camera capture: {error}");
-                    continue;
-                }
+            if taken && let Err(error) = live_textures::publish(mirror, name, state.texture.clone())
+            {
+                tracing::warn!("camera capture: {error}");
+                continue;
             }
             let Some((eye, rotation, projection, near, far)) = camera_of(world, owner, size) else {
                 continue;

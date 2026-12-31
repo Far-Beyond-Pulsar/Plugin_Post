@@ -42,7 +42,7 @@ const _: () = assert!(std::mem::offset_of!(GpuPostProcessVolume, settings) == 64
 // 64 (header) + 416 (settings) + 16 (the lens block) = 496.
 const _: () = assert!(std::mem::offset_of!(GpuPostProcessVolume, lens) == 480);
 const _: () = assert!(std::mem::size_of::<GpuPostProcessVolume>() == 496);
-const _: () = assert!(std::mem::size_of::<GpuPostProcessVolume>() % 16 == 0);
+const _: () = assert!(std::mem::size_of::<GpuPostProcessVolume>().is_multiple_of(16));
 
 // ── PostProcessVolume descriptor (CPU-side) ────────────────────────────────────
 
@@ -182,10 +182,8 @@ fn blend_properties(
     t: f32,
     mask: &[u32; 4],
 ) -> GpuPostProcessUniforms {
-    if PostProcessProperty::contains(mask, 0) {
-        if t >= 0.5 {
-            a.exposure_mode = b.exposure_mode;
-        }
+    if PostProcessProperty::contains(mask, 0) && t >= 0.5 {
+        a.exposure_mode = b.exposure_mode;
     }
     if PostProcessProperty::contains(mask, 1) {
         a.exposure_compensation += (b.exposure_compensation - a.exposure_compensation) * t;
@@ -213,10 +211,8 @@ fn blend_properties(
             a.bloom_tint[c] += (b.bloom_tint[c] - a.bloom_tint[c]) * t;
         }
     }
-    if PostProcessProperty::contains(mask, 9) {
-        if t >= 0.5 {
-            a.bloom_enabled = b.bloom_enabled;
-        }
+    if PostProcessProperty::contains(mask, 9) && t >= 0.5 {
+        a.bloom_enabled = b.bloom_enabled;
     }
     if PostProcessProperty::contains(mask, 10) {
         for c in 0..3 {
@@ -255,15 +251,11 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, 18) {
         a.white_tint += (b.white_tint - a.white_tint) * t;
     }
-    if PostProcessProperty::contains(mask, 19) {
-        if t >= 0.5 {
-            a.white_balance_enabled = b.white_balance_enabled;
-        }
+    if PostProcessProperty::contains(mask, 19) && t >= 0.5 {
+        a.white_balance_enabled = b.white_balance_enabled;
     }
-    if PostProcessProperty::contains(mask, 20) {
-        if t >= 0.5 {
-            a.tonemap_operator = b.tonemap_operator;
-        }
+    if PostProcessProperty::contains(mask, 20) && t >= 0.5 {
+        a.tonemap_operator = b.tonemap_operator;
     }
     if PostProcessProperty::contains(mask, 21) {
         a.tonemap_exposure += (b.tonemap_exposure - a.tonemap_exposure) * t;
@@ -285,10 +277,8 @@ fn blend_properties(
             a.vignette_color[c] += (b.vignette_color[c] - a.vignette_color[c]) * t;
         }
     }
-    if PostProcessProperty::contains(mask, 27) {
-        if t >= 0.5 {
-            a.vignette_enabled = b.vignette_enabled;
-        }
+    if PostProcessProperty::contains(mask, 27) && t >= 0.5 {
+        a.vignette_enabled = b.vignette_enabled;
     }
     if PostProcessProperty::contains(mask, 28) {
         a.grain_intensity += (b.grain_intensity - a.grain_intensity) * t;
@@ -299,10 +289,8 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, 30) {
         a.grain_size += (b.grain_size - a.grain_size) * t;
     }
-    if PostProcessProperty::contains(mask, 31) {
-        if t >= 0.5 {
-            a.grain_enabled = b.grain_enabled;
-        }
+    if PostProcessProperty::contains(mask, 31) && t >= 0.5 {
+        a.grain_enabled = b.grain_enabled;
     }
     if PostProcessProperty::contains(mask, 32) {
         a.motion_blur_amount += (b.motion_blur_amount - a.motion_blur_amount) * t;
@@ -310,10 +298,8 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, 33) {
         a.motion_blur_max += (b.motion_blur_max - a.motion_blur_max) * t;
     }
-    if PostProcessProperty::contains(mask, 34) {
-        if t >= 0.5 {
-            a.motion_blur_enabled = b.motion_blur_enabled;
-        }
+    if PostProcessProperty::contains(mask, 34) && t >= 0.5 {
+        a.motion_blur_enabled = b.motion_blur_enabled;
     }
     if PostProcessProperty::contains(mask, 35) {
         a.blend_weight_bloom += (b.blend_weight_bloom - a.blend_weight_bloom) * t;
@@ -390,19 +376,15 @@ fn blend_properties(
     if PostProcessProperty::contains(mask, PostProcessProperty::FILM_WHITE_CLIP) {
         a.film_white_clip += (b.film_white_clip - a.film_white_clip) * t;
     }
-    if PostProcessProperty::contains(mask, PostProcessProperty::VIGNETTE_MODEL) {
-        if t >= 0.5 {
-            a.vignette_model = b.vignette_model;
-        }
+    if PostProcessProperty::contains(mask, PostProcessProperty::VIGNETTE_MODEL) && t >= 0.5 {
+        a.vignette_model = b.vignette_model;
     }
     if PostProcessProperty::contains(mask, PostProcessProperty::VIGNETTE_NATURAL_STRENGTH) {
         a.vignette_natural_strength +=
             (b.vignette_natural_strength - a.vignette_natural_strength) * t;
     }
-    if PostProcessProperty::contains(mask, PostProcessProperty::BLOOM_MODE) {
-        if t >= 0.5 {
-            a.bloom_mode = b.bloom_mode;
-        }
+    if PostProcessProperty::contains(mask, PostProcessProperty::BLOOM_MODE) && t >= 0.5 {
+        a.bloom_mode = b.bloom_mode;
     }
     if PostProcessProperty::contains(mask, PostProcessProperty::SHADOWS_GAIN) {
         for c in 0..3 {
@@ -419,15 +401,13 @@ fn blend_properties(
             a.highlights_gain[c] += (b.highlights_gain[c] - a.highlights_gain[c]) * t;
         }
     }
-    if PostProcessProperty::contains(mask, PostProcessProperty::LOCAL_EXPOSURE_PIVOT) {
-        if t >= 0.5 {
-            a.local_exposure_pivot = b.local_exposure_pivot;
-        }
+    if PostProcessProperty::contains(mask, PostProcessProperty::LOCAL_EXPOSURE_PIVOT) && t >= 0.5 {
+        a.local_exposure_pivot = b.local_exposure_pivot;
     }
-    if PostProcessProperty::contains(mask, PostProcessProperty::GRAIN_SCALES_WITH_HEIGHT) {
-        if t >= 0.5 {
-            a.grain_scales_with_height = b.grain_scales_with_height;
-        }
+    if PostProcessProperty::contains(mask, PostProcessProperty::GRAIN_SCALES_WITH_HEIGHT)
+        && t >= 0.5
+    {
+        a.grain_scales_with_height = b.grain_scales_with_height;
     }
     a
 }

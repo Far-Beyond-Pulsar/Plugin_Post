@@ -242,7 +242,7 @@ impl PostProcessVolumeBlendPass {
             immediate_size: 0,
         });
         let pipeline = helio_core::shader::create_compute_pipeline(
-            &device,
+            device,
             wgpu::ComputePipelineDescriptor {
                 label: Some("PostProcess Resolver"),
                 layout: Some(&layout),

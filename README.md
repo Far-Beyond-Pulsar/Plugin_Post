@@ -1,13 +1,30 @@
-# Plugin_Post
+# Post-Process Volumes
 
-Post-process volumes and camera baselines: their components, rows and the renderer feature that blends them into the frame's post settings. It also holds the camera captures: a camera that draws into a `live:<name>` texture for widgets and materials (see Pulsar-Native `docs/public/docs/engine-dev/rendering/render-runtimes.md`, "Camera captures").
+Change the look of the picture (exposure, colour, bloom, vignette and more) for a part of a level or for one camera. It also lets a camera draw into a texture for widgets and materials.
+
+## Getting started
+
+Open the **World** tab next to Properties, choose **Add component** under the environment and pick **Post Process Volume**.
+
+For one camera, add a **CameraPostProcessComponent** to it. To draw what a camera sees into a texture, add a **CameraCaptureComponent**.
+
+## What you need
+
+Pulsar. The plugin comes with the engine and is on by default, so there is nothing to install. A project can turn it off in its `Pulsar.toml`:
+
+```toml
+[plugins]
+"pulsar.post" = false
+```
+
+## For developers
 
 `pulsar.post` ("Post-Process Volumes") is a plugin of
 [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the engine and editor that renders with
 [Helio](https://github.com/Far-Beyond-Pulsar/Helio). Pulsar-Native vendors this repository as a git submodule
 at `plugins/vendor/post`.
 
-## What it owns
+### What it owns
 
 The plugin brings everything about its kind: its data and methods, the contracts other plugins read, how it is
 drawn, its settings and its editor UI. The engine and Helio do not know it by name.
@@ -33,7 +50,7 @@ drawn, its settings and its editor UI. The engine and Helio do not know it by na
 - **Its examples and GPU tests** draw whole scenes, so they also use the plugins for lights, meshes, materials, bake, GI, sky and fog.
   The plugin itself does not need them.
 
-## Building and testing
+### Building and testing
 
 Like [Plugin_Physics](https://github.com/Far-Beyond-Pulsar/Plugin_Physics), this plugin's crates are members
 of Pulsar-Native's workspace: their dependencies are `workspace = true`, and
@@ -57,7 +74,7 @@ dependency-first: merge here, re-pin `plugins/vendor/post` in Pulsar-Native to
 this repository's `main`, then merge the Pulsar-Native PR (Pulsar-Native's
 `docs/public/docs/engine-dev/foundations/crates.md`, "Submodule pins").
 
-## Architecture
+### Architecture
 
 - [Every object kind is a plugin](https://github.com/Far-Beyond-Pulsar/Helio/blob/main/docs/architecture/plugin-migration.md): the
   rule, what Helio is, the plugin table and the "As built" notes of each
@@ -73,6 +90,6 @@ History before 2026-11-02 (when the plugin moved into Pulsar-Native) is in
 Helio's repository; this repository's history starts with that move
 (`git subtree split` of `plugins/vendor/post`).
 
-## License
+### License
 
 MPL-2.0, as the rest of Pulsar (`LICENSE`).

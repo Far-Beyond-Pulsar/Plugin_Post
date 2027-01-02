@@ -41,11 +41,11 @@ helio_component = { workspace = true }
 engine_fs = { workspace = true }
 ui_types_common = { workspace = true }
 engine_backend = { path = "../../../crates/core/engine_backend", default-features = false }
-pulsar_world_registry = { workspace = true }
 # The editor's extension points.
 ui_level_editor = { workspace = true, optional = true }
 
 [dev-dependencies]
+pulsar_world_registry = { workspace = true }
 # The plugin's integration tests (`tests/`): the plugin as a game links it.
 engine_state = { workspace = true }
 serde_json = { workspace = true }

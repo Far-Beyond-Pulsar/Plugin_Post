@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 description = "Post-process volumes (pulsar.post): the post-process volume and camera baseline components, their rows, their row join and the plugin's Helio feature set (the volume blend)"
 
+[package.metadata.cargo-shear]
+# Named only by what the macros expand to.
+ignored = ["gpui", "ui_common"]
+
 # The plugin's root crate (`post_plugin`) submits what this crate defines:
 # the component classes, the scene rows and the render feature.
 [lib]

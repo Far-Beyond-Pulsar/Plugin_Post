@@ -443,7 +443,6 @@ mod activity_tests {
     use crate::CameraPostProcessRow;
     use crate::GpuPostProcessVolume;
     use helio_pass_postprocess::PostProcessSettings;
-    use wgpu::util::DeviceExt as _;
 
     #[test]
     fn bloom_camera_rows() {
